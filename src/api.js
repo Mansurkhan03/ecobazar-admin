@@ -1,0 +1,73 @@
+import { reactive } from "vue";
+const base = (import.meta.env.VITE_API_URL || "/api").replace(/\/$/, "");
+export const session = reactive({
+  token: sessionStorage.getItem("admin.access") || "",
+  user: null,
+  forbidden: false,
+});
+export function clear(forbidden = false) {
+  sessionStorage.removeItem("admin.access");
+  Object.assign(session, { token: "", user: null, forbidden });
+}
+export async function request(path, method = "GET", payload) {
+  const token = session.token,
+    form = payload instanceof FormData;
+  const response = await fetch(base + path, {
+    method,
+    cache: "no-store",
+    headers: {
+      Accept: "application/json",
+      ...(payload && !form ? { "Content-Type": "application/json" } : {}),
+      ...(token ? { Authorization: "Bearer " + token } : {}),
+    },
+    body: form ? payload : JSON.stringify(payload),
+  });
+  if (token !== session.token) throw Error("The session changed.");
+  if (response.status === 401) clear();
+  if (response.status === 403) clear(true);
+  const data = await response.json().catch(() => null);
+  if (!response.ok)
+    throw Object.assign(
+      Error(
+        data?.detail ||
+          data?.message ||
+          "Request failed (" + response.status + ").",
+      ),
+      {
+        status: response.status,
+        fields: Object.fromEntries(
+          (data?.violations || []).map((v) => [v.propertyPath, v.message]),
+        ),
+      },
+    );
+  return data;
+}
+export async function identify() {
+  const user = await request("/me");
+  if (!user.roles?.includes("ROLE_ADMIN")) {
+    clear(true);
+    throw Error("Administrator access required.");
+  }
+  session.user = user;
+}
+export async function login(email, password) {
+  clear();
+  const { token } = await request("/auth/login", "POST", { email, password });
+  if (!token) throw Error("No session returned.");
+  session.token = token;
+  await identify();
+  sessionStorage.setItem("admin.access", token);
+}
+export async function logout() {
+  try {
+    await request("/auth/logout", "POST");
+  } finally {
+    clear();
+  }
+}
+export const itemPath = (resource, id) =>
+  "/admin/" + resource + "/" + encodeURIComponent(id);
+export function amount(value, currency) {
+  const fmt = new Intl.NumberFormat(undefined, { style: "currency", currency });
+  return fmt.format(value / 10 ** fmt.resolvedOptions().maximumFractionDigits);
+}

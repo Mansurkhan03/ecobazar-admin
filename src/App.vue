@@ -1,0 +1,106 @@
+<script setup>
+import { ref, onMounted } from "vue";
+import { session, login, logout, identify, clear } from "./api";
+import { titles } from "./resources";
+const email = ref(""),
+  password = ref(""),
+  error = ref(""),
+  busy = ref(false),
+  menu = ref(false);
+async function signIn() {
+  busy.value = true;
+  error.value = "";
+  try {
+    await login(email.value, password.value);
+    password.value = "";
+  } catch (e) {
+    error.value = e.message;
+  } finally {
+    busy.value = false;
+  }
+}
+async function signOut() {
+  busy.value = true;
+  try {
+    await logout();
+  } catch (e) {
+    error.value = e.message;
+  } finally {
+    busy.value = false;
+    menu.value = false;
+  }
+}
+onMounted(async () => {
+  if (session.token) {
+    busy.value = true;
+    try {
+      await identify();
+    } catch (e) {
+      error.value = e.message;
+      if (!session.forbidden) clear();
+    } finally {
+      busy.value = false;
+    }
+  }
+});
+</script>
+<template>
+  <div v-if="!session.user" class="gate">
+    <form @submit.prevent="signIn">
+      <div class="brand"><img src="/leaf.svg" alt="" />Ecobazar</div>
+      <h1>{{ session.forbidden ? "Access denied" : "Admin sign in" }}</h1>
+      <p v-if="session.forbidden">
+        Use an account with store administrator access.
+      </p>
+      <label
+        >Email address<input
+          type="email"
+          required
+          v-model="email"
+          autocomplete="username" /></label
+      ><label
+        >Password<input
+          required
+          type="password"
+          autocomplete="current-password"
+          v-model="password"
+      /></label>
+      <p role="alert" v-if="error">{{ error }}</p>
+      <button :disabled="busy">Sign in</button>
+    </form>
+  </div>
+  <div v-else class="shell">
+    <a class="skip" href="#workspace" @click.prevent="$refs.main.focus()"
+      >Skip to workspace</a
+    >
+    <aside :class="{ open: menu }">
+      <RouterLink class="brand" to="/"
+        ><img src="/leaf.svg" alt="" />Ecobazar</RouterLink
+      >
+      <nav>
+        <RouterLink
+          v-for="(label, key) in titles"
+          :key="key"
+          :to="{ name: key }"
+          @click="menu = false"
+          >{{ label }}</RouterLink
+        >
+      </nav>
+      <button class="secondary" @click="signOut" :disabled="busy">
+        Sign out
+      </button>
+    </aside>
+    <main id="workspace" tabindex="-1" ref="main">
+      <header>
+        <button class="mobile" @click="menu = !menu" :aria-expanded="menu">
+          Menu</button
+        ><span>Store administration</span
+        ><strong>{{ session.user.name || session.user.email }}</strong>
+      </header>
+      <div class="workspace">
+        <h1>{{ titles[$route.name] }}</h1>
+        <RouterView :key="$route.name" />
+      </div>
+    </main>
+  </div>
+</template>
