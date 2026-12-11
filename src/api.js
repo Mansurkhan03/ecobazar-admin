@@ -55,7 +55,12 @@ export async function login(email, password) {
   const { token } = await request("/auth/login", "POST", { email, password });
   if (!token) throw Error("No session returned.");
   session.token = token;
-  await identify();
+  try {
+    await identify();
+  } catch (error) {
+    if (session.token === token) clear();
+    throw error;
+  }
   sessionStorage.setItem("admin.access", token);
 }
 export async function logout() {
