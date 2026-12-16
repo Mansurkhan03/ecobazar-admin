@@ -52,7 +52,7 @@ function reload() {
   return run(fetchList);
 }
 function label(r) {
-  return r.name || r.title || r.reference || r.productName || r.id;
+  return r.name || r.title || r.number || r.reference || r.productName || r.id;
 }
 function detail(r) {
   return run(async () => {
@@ -160,6 +160,9 @@ onMounted(reload);
       </ul>
       <p>Delivery · {{ amount(record.deliveryFee, record.currency) }}</p>
       <strong>Total · {{ amount(record.total, record.currency) }}</strong>
+      <p v-if="record.allowedTransitions?.includes('ship')">
+        Confirming shipment emails the customer a tracking link.
+      </p>
       <div class="actions">
         <button
           v-for="t in record.allowedTransitions"
@@ -223,7 +226,7 @@ onMounted(reload);
       <table>
         <thead>
           <tr>
-            <th>{{ resource === "orders" ? "Order" : "Name" }}</th>
+            <th>{{ resource === "orders" ? "Order number" : "Name" }}</th>
             <th>Status</th>
             <th v-if="resource === 'products'">Stock</th>
             <th v-if="resource === 'reviews'">Rating</th>

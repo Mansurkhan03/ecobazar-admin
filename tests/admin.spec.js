@@ -31,15 +31,20 @@ test('product edit preserves fields, sends ordered media IDs and surfaces valida
  'POST /admin/media':{id:'two',url:'/leaf.svg'},
  'PATCH /admin/products/p':async r=>{const b=r.request().postDataJSON();expect(b.imageIds).toEqual(['two','one']);expect(b.privateNote).toBeUndefined();expect(b.published).toBe(false);if(!attempt++){await r.fulfill({status:422,json:{violations:[{propertyPath:'name',message:'Name already used'}]}})}else{Object.assign(product,b);await r.fulfill({json:product})}}
  })
- await page.getByRole('link',{name:'Products',exact:true}).click();await page.getByRole('button',{name:'Edit'}).click();await page.getByLabel('Published').uncheck()
+ await page.getByRole('link',{name:'Products',exact:true}).click();await page.getByRole('button',{name:'Edit'}).click();await page.getByRole('checkbox',{name:'Published'}).uncheck()
  await page.getByLabel('Add images').setInputFiles({name:'new.png',mimeType:'image/png',buffer:Buffer.from('fixture')});await expect(page.getByRole('button',{name:'Earlier'})).toHaveCount(2);await page.getByRole('button',{name:'Earlier'}).nth(1).click()
  await page.getByRole('button',{name:'Save changes'}).click();await expect(page.getByText('Name already used')).toBeVisible()
  await page.getByLabel('Product name').fill('Green apples');await page.getByRole('button',{name:'Save changes'}).click();await expect(page.locator('tbody')).toContainText('Draft')
 })
 test('stale order reloads immutable details and permitted transitions',async({page})=>{
- const order={id:1,reference:'EC-1',items:[{id:'x',name:'Purchased apples',quantity:1,amount:700}],total:800,deliveryFee:100,currency:'USD',address:'Recorded address',paymentStatus:'paid',status:'packing',allowedTransitions:['ship'],version:1}
+ const order={id:1,number:'EC-1',items:[{id:'x',name:'Purchased apples',quantity:1,amount:700}],total:800,deliveryFee:100,currency:'USD',address:'Recorded address',paymentStatus:'paid',status:'packing',allowedTransitions:['ship'],version:1}
  await setup(page,{'GET /admin/orders':{items:[order],total:1},'GET /admin/orders/1':r=>r.fulfill({json:order}),'POST /admin/orders/1/transitions':r=>{expect(r.request().postDataJSON()).toEqual({transition:'ship',version:1});order.status='shipped';order.allowedTransitions=[];return r.fulfill({status:409,json:{detail:'Conflict'}})}})
- await page.getByRole('link',{name:'Orders'}).click();await page.getByRole('button',{name:'View'}).click();page.once('dialog',d=>d.accept());await page.getByRole('button',{name:'ship',exact:true}).click()
+ await page.getByRole('link',{name:'Orders'}).click();
+ await expect(page.getByRole('cell',{name:'EC-1'})).toBeVisible()
+ await page.getByRole('button',{name:'View'}).click()
+ await expect(page.getByRole('heading',{name:'EC-1'})).toBeVisible()
+ await expect(page.getByText(/emails the customer/)).toBeVisible()
+ page.once('dialog',d=>d.accept());await page.getByRole('button',{name:'ship',exact:true}).click()
  await expect(page.getByRole('alert')).toContainText('latest status');await expect(page.getByText('Recorded address')).toBeVisible();await expect(page.getByRole('button',{name:'ship',exact:true})).toHaveCount(0)
 })
 test('expired session clears protected content on a phone',async({page})=>{
