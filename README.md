@@ -33,3 +33,5 @@ For staging, provision Admin and ordinary test accounts, deploy a compatible API
 Shared project requirements and implementation plans are preserved in the ecobazar-api repository under docs/project/ and plans/. Copy .env.example to .env.local for local public configuration.
 
 Enable Payme alongside cash under Store settings once the UZS cashier is configured on the server. In Orders → View, compare the provider ID, merchant transaction, tiyin and UTC timestamps against Payme. Refunds must originate in the merchant cabinet before shipment. The order refreshes on reopening.
+
+Use Orders to enter shipment tracking and update it while shipped. Returns opens a status-filtered inspection queue. Approve or reject, then inspect each returned line. Only resellable lines go back into stock. Refunds record payments settled outside Admin. Pending records reserve the balance until completed or failed. Payme settlements require the external reference.

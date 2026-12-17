@@ -3,6 +3,8 @@ import { ref, onMounted } from "vue";
 import { request, itemPath, amount } from "./api";
 import { schemas, filters } from "./resources";
 import Editor from "./Editor.vue";
+import ShipmentEditor from "./ShipmentEditor.vue";
+import AfterSale from "./AfterSale.vue";
 import PaymentHistory from "./PaymentHistory.vue";
 const { resource } = defineProps({ resource: String });
 const list = ref([]),
@@ -15,6 +17,7 @@ const list = ref([]),
   page = ref(1),
   total = ref(0),
   key = ref(0);
+const isOrder = resource === "orders" || resource === "returns";
 const collection = "/admin/" + resource,
   states = filters[resource];
 async function run(fn) {
@@ -57,7 +60,9 @@ function label(r) {
 }
 function detail(r) {
   return run(async () => {
-    record.value = await request(itemPath(resource, r.id));
+    record.value = await request(
+      itemPath(isOrder ? "orders" : resource, r.orderId ?? r.id),
+    );
     key.value++;
     notice.value = "";
   });
@@ -78,17 +83,25 @@ async function remove(r) {
     await fetchList();
   });
 }
-async function action(value) {
+async function saveAfterSale(path, method, body, requestKey) {
+  await run(async () => {
+    await request(path, method, body, requestKey);
+    record.value = await request(itemPath("orders", record.value.id));
+    key.value++;
+    notice.value = "Order updated.";
+  });
+}
+async function action(value, changes = {}) {
   const r = record.value;
   if (!confirm("Confirm " + value + "?")) return;
   await run(async () => {
-    const path = itemPath(resource, r.id);
+    const path = itemPath(isOrder ? "orders" : resource, r.id);
     try {
       await request(
-        path + (resource === "orders" ? "/transitions" : "/moderation"),
+        path + (isOrder ? "/transitions" : "/moderation"),
         "POST",
-        resource === "orders"
-          ? { transition: value, version: r.version }
+        isOrder
+          ? { transition: value, version: r.version, ...changes }
           : { decision: value },
       );
     } catch (e) {
@@ -137,7 +150,7 @@ onMounted(reload);
     <button class="secondary" @click="reload">Back to list</button>
     <h2>{{ label(record) }}</h2>
     <p class="pill">{{ record.status }}</p>
-    <template v-if="resource === 'orders'"
+    <template v-if="isOrder"
       ><dl>
         <dt>Customer</dt>
         <dd>{{ record.customerName }} · {{ record.customerEmail }}</dd>
@@ -150,10 +163,13 @@ onMounted(reload);
           {{ record.payment === "payme" ? "Payme · " : ""
           }}{{ record.paymentStatus }}
         </dd>
-        <template v-if="record.tracking"
-          ><dt>Tracking</dt>
-          <dd>{{ record.tracking }}</dd></template
-        >
+        <template v-if="record.shippedAt">
+          <dt>Shipment</dt>
+          <dd>
+            {{ record.carrier }} {{ record.trackingNumber }} ·
+            {{ new Date(record.shippedAt * 1000).toLocaleString() }}
+          </dd>
+        </template>
       </dl>
       <PaymentHistory
         v-if="record.payment === 'payme'"
@@ -168,12 +184,26 @@ onMounted(reload);
       </ul>
       <p>Delivery · {{ amount(record.deliveryFee, record.currency) }}</p>
       <strong>Total · {{ amount(record.total, record.currency) }}</strong>
-      <p v-if="record.allowedTransitions?.includes('ship')">
-        Confirming shipment emails the customer a tracking link.
-      </p>
+      <ShipmentEditor
+        v-if="
+          record.allowedTransitions?.includes('ship') ||
+          record.status === 'shipped'
+        "
+        :key="record.version"
+        :order="record"
+        :busy="busy"
+        @action="action"
+      />
+      <AfterSale
+        v-if="record.status === 'delivered' && record.returns"
+        :key="key"
+        :order="record"
+        :busy="busy"
+        @save="saveAfterSale"
+      />
       <div class="actions">
         <button
-          v-for="t in record.allowedTransitions"
+          v-for="t in record.allowedTransitions.filter((t) => t !== 'ship')"
           :key="t"
           :disabled="busy"
           @click="action(t)"
@@ -234,7 +264,7 @@ onMounted(reload);
       <table>
         <thead>
           <tr>
-            <th>{{ resource === "orders" ? "Order number" : "Name" }}</th>
+            <th>{{ isOrder ? "Order number" : "Name" }}</th>
             <th>Status</th>
             <th v-if="resource === 'products'">Stock</th>
             <th v-if="resource === 'reviews'">Rating</th>
@@ -243,7 +273,10 @@ onMounted(reload);
         </thead>
         <tbody>
           <tr v-for="r in list" :key="r.id">
-            <td>{{ label(r) }}</td>
+            <td>
+              {{ label(r) }}
+              <span v-if="resource === 'returns'">· Return #{{ r.id }}</span>
+            </td>
             <td>
               <span class="pill">{{ stateOf(r) }}</span>
             </td>

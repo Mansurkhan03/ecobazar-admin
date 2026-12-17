@@ -39,12 +39,14 @@ export const titles = {
   products: "Products",
   categories: "Categories",
   orders: "Orders",
+  returns: "Returns",
   reviews: "Reviews",
   delivery: "Delivery methods",
   content: "Store pages",
   settings: "Store settings",
 };
 export const filters = {
+  returns: ["requested", "approved", "rejected", "received", "completed"],
   products: ["published", "unpublished"],
   categories: ["visible", "hidden"],
   delivery: ["enabled", "disabled"],

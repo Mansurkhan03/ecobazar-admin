@@ -9,7 +9,7 @@ export function clear(forbidden = false) {
   sessionStorage.removeItem("admin.access");
   Object.assign(session, { token: "", user: null, forbidden });
 }
-export async function request(path, method = "GET", payload) {
+export async function request(path, method = "GET", payload, requestKey) {
   const token = session.token,
     form = payload instanceof FormData;
   const response = await fetch(base + path, {
@@ -17,6 +17,7 @@ export async function request(path, method = "GET", payload) {
     cache: "no-store",
     headers: {
       Accept: "application/json",
+      ...(requestKey ? { "Idempotency-Key": requestKey } : {}),
       ...(payload && !form ? { "Content-Type": "application/json" } : {}),
       ...(token ? { Authorization: "Bearer " + token } : {}),
     },

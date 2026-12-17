@@ -82,3 +82,59 @@ test('Admin reconciles Payme attempts without exposing unavailable actions',asyn
  for(const value of [entry.providerTransactionId,'26000 tiyin (UZS)','Refund (5)','Timeout (4)','Reversed after payment',new Date(entry.performTimeMs).toISOString()])await expect(history).toContainText(value)
  await expect(page.getByRole('button',{name:'pack',exact:true})).toHaveCount(0)
 })
+
+test('ship with tracking and update it in transit',async({page})=>{
+ const order={id:5,number:'EC-5',status:'packing',allowedTransitions:['ship'],version:1,items:[],currency:'UZS',total:200,deliveryFee:0}
+ await setup(page,{'GET /admin/orders':{items:[order],total:1},'GET /admin/orders/5':r=>r.fulfill({json:order}),
+ 'POST /admin/orders/5/transitions':r=>{
+ const input=r.request().postDataJSON()
+ expect(input.transition).toBe(order.version===1?'ship':'tracking')
+ expect(input.trackingNumber).toBe(order.version===1?'UZ-15':'UZ-16')
+ expect(input.trackingUrl).toBe('https://parcel.example/15')
+ Object.assign(order,input,{version:order.version+1,status:'shipped',allowedTransitions:['deliver'],shippedAt:1700000000})
+ return r.fulfill({json:order})
+ }})
+ page.on('dialog',d=>d.accept())
+ await page.getByRole('link',{name:'Orders'}).click()
+ await page.getByRole('button',{name:'View'}).click()
+ await page.getByLabel('Carrier').fill('Courier')
+ await page.getByLabel('Tracking number').fill('UZ-15')
+ await page.getByLabel('Tracking URL').fill('https://parcel.example/15')
+ await page.getByRole('button',{name:'ship',exact:true}).click()
+ await expect(page.getByText(/Courier UZ-15/)).toBeVisible()
+ await page.getByLabel('Tracking number').fill('UZ-16')
+ await page.getByRole('button',{name:'Update tracking'}).click()
+ await expect(page.getByText(/Courier UZ-16/)).toBeVisible()
+})
+
+test('inspect a return from the queue and record a linked cash refund',async({page})=>{
+ const entry={id:4,orderId:5,number:'EC-5',requestedAt:1700000000,status:'approved',items:[{orderItem:6,quantity:1,name:'Pears',reason:'Wrong size'}]}
+ const order={id:5,number:'EC-5',status:'delivered',allowedTransitions:[],version:4,items:[],currency:'UZS',total:200,deliveryFee:0,returns:[entry],refunds:[],paid:200,refunded:0,remainingRefundable:200,pendingRefund:0,payment:'cash'}
+ await setup(page,{'GET /admin/returns':{items:[entry],total:1},'GET /admin/orders/5':r=>r.fulfill({json:order}),
+ 'POST /admin/returns/4/transitions':r=>{
+ expect(r.request().postDataJSON()).toEqual({transition:'receive',items:[{orderItem:6,conditionStatus:'resellable'}]})
+ entry.receivedAt=entry.items[0].restockedAt=1700000010
+ entry.status='received'
+ return r.fulfill({json:entry})},
+ 'POST /admin/orders/5/refunds':r=>{
+ expect(r.request().headers()['idempotency-key']).toBeTruthy()
+ const body=r.request().postDataJSON()
+ expect(body).toEqual({amount:100,returnId:4,currency:'UZS',provider:'cod',status:'completed',reason:'Returned'})
+ order.refunds.push({...body,id:91,createdAt:1700000020,createdBy:3})
+ order.refunded=order.remainingRefundable=100
+ return r.fulfill({status:201,json:order.refunds[0]})}})
+ page.on('dialog',d=>d.accept())
+ await page.getByRole('link',{name:'Returns'}).click()
+ await page.getByRole('button',{name:'View'}).click()
+ await expect(page.getByLabel(/Condition/)).toHaveValue('')
+ await page.getByLabel(/Condition/).selectOption('resellable')
+ await page.getByRole('button',{name:'Mark received'}).click()
+ await expect(page.getByText(/Resellable · restocked/)).toBeVisible()
+ await page.getByLabel('Linked return').selectOption('4')
+ await page.getByLabel(/Amount/).fill('100')
+ await page.getByLabel('Refund status').selectOption('completed')
+ await page.getByLabel('Refund reason').fill('Returned')
+ await page.getByRole('button',{name:'Record refund'}).click()
+ await expect(page.getByText(/Refund #91 · completed/)).toBeVisible()
+ await expect(page.getByLabel(/Amount/)).toHaveAttribute('max','100')
+})
