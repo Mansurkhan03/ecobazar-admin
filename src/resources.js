@@ -37,6 +37,7 @@ export const schemas = {
 export const titles = {
   dashboard: "Overview",
   products: "Products",
+  "promo-codes": "Promo codes · Promo-kodlar",
   inventory: "Inventory · Ombor",
   categories: "Categories",
   orders: "Orders",

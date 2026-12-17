@@ -3,6 +3,7 @@ import { createRouter, createWebHashHistory } from "vue-router";
 import "@fontsource/poppins/latin-400.css";
 import "@fontsource/poppins/latin-600.css";
 import App from "./App.vue";
+import PromoCodes from "./PromoCodes.vue";
 import Inventory from "./Inventory.vue";
 import Dashboard from "./Dashboard.vue";
 import Records from "./Records.vue";
@@ -12,7 +13,13 @@ const routes = Object.keys(titles).map((key) => ({
   path: key === "dashboard" ? "/" : "/" + key,
   name: key,
   component:
-    key === "dashboard" ? Dashboard : key === "inventory" ? Inventory : Records,
+    key === "dashboard"
+      ? Dashboard
+      : key === "inventory"
+        ? Inventory
+        : key === "promo-codes"
+          ? PromoCodes
+          : Records,
   props: key === "dashboard" ? false : { resource: key },
 }));
 routes.push({ path: "/:pathMatch(.*)*", redirect: "/" });

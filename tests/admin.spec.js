@@ -155,3 +155,37 @@ test('inspect alerts and adjust a pack with a ledger reason',async({page})=>{
  await page.getByRole('button',{name:/Movement history/}).click()
  await expect(page.locator('tbody')).toContainText('1 → 5')
 })
+
+test('promo code management keeps usage read-only and converts UTC dates',async({page})=>{
+ const items=[]
+ await setup(page,{
+ 'GET /admin/promo-codes':r=>r.fulfill({json:{items,total:items.length}}),
+ 'POST /admin/promo-codes':r=>{
+ const data=r.request().postDataJSON()
+ expect(data).toMatchObject({code:'SAVE',discountValue:10,usageLimit:4,startsAt:Date.UTC(2026,0,1)/1000})
+ items.push({...data,id:1,usedCount:2})
+ return r.fulfill({json:items[0]})
+ },
+ 'PATCH /admin/promo-codes/1':r=>{
+ const data=r.request().postDataJSON()
+ expect(data.usedCount).toBeUndefined()
+ return r.fulfill({json:Object.assign(items[0],data)})
+ },
+ 'DELETE /admin/promo-codes/1':r=>{items[0].isActive=false;return r.fulfill({status:204})}
+ })
+ await page.getByRole('link',{name:/Promo codes/}).click()
+ await page.getByText('New promo code').click()
+ await page.getByLabel('Code',{exact:true}).fill('SAVE')
+ await page.getByLabel('Value (%)').fill('10')
+ await page.getByLabel('Global limit').fill('4')
+ await page.getByLabel('Starts (UTC)').fill('2026-01-01T00:00')
+ await page.getByText('Save promo code').click()
+ await expect(page.getByText('2 / 4')).toBeVisible()
+ await page.getByText('Edit',{exact:true}).click()
+ await page.getByLabel('Value (%)').fill('20')
+ await page.getByText('Save promo code').click()
+ await expect(page.getByText('20%')).toBeVisible()
+ await page.getByText('Deactivate').click()
+ await page.getByText('Activate',{exact:true}).click()
+ await expect(page.getByText('Active',{exact:true})).toBeVisible()
+})
