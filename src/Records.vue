@@ -3,6 +3,7 @@ import { ref, onMounted } from "vue";
 import { request, itemPath, amount } from "./api";
 import { schemas, filters } from "./resources";
 import Editor from "./Editor.vue";
+import PaymentHistory from "./PaymentHistory.vue";
 const { resource } = defineProps({ resource: String });
 const list = ref([]),
   record = ref(null),
@@ -145,12 +146,19 @@ onMounted(reload);
         <dt>Delivery method</dt>
         <dd>{{ record.deliveryMethod }}</dd>
         <dt>Payment</dt>
-        <dd>{{ record.paymentStatus }}</dd>
+        <dd>
+          {{ record.payment === "payme" ? "Payme · " : ""
+          }}{{ record.paymentStatus }}
+        </dd>
         <template v-if="record.tracking"
           ><dt>Tracking</dt>
           <dd>{{ record.tracking }}</dd></template
         >
       </dl>
+      <PaymentHistory
+        v-if="record.payment === 'payme'"
+        :entries="record.transactions"
+      />
       <h3>Purchased items</h3>
       <ul>
         <li v-for="i in record.items" :key="i.id">

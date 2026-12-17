@@ -54,19 +54,31 @@ test('expired session clears protected content on a phone',async({page})=>{
  expect(await page.evaluate(()=>sessionStorage.getItem('admin.access'))).toBeNull()
 })
 test('delivery, payment settings, moderation and page publication use narrow writes',async({page})=>{
- const delivery={id:'d',name:'Local',currency:'USD',fee:200,serviceArea:'North',enabled:true},settings={storeName:'Market',contactEmail:'help@example.test',contactPhone:'123',paymentMethods:['card'],availablePaymentMethods:[{id:'card',name:'Card'},{id:'cash',name:'Cash'}]},review={id:'r',productName:'Apples',author:'Customer',rating:4,comment:'Fresh',status:'pending',allowedDecisions:['approve']},content={id:'f',title:'Returns',slug:'returns',body:'Contact support.',published:false}
+ const delivery={id:'d',name:'Local',currency:'USD',fee:200,serviceArea:'North',enabled:true},settings={storeName:'Market',contactEmail:'help@example.test',contactPhone:'123',paymentMethods:['cash'],availablePaymentMethods:[{id:'cash',name:'Cash'},{id:'payme',name:'Payme'}]},review={id:'r',productName:'Apples',author:'Customer',rating:4,comment:'Fresh',status:'pending',allowedDecisions:['approve']},content={id:'f',title:'Returns',slug:'returns',body:'Contact support.',published:false}
  const handlers={}
  for(const [resource,row] of [['delivery',delivery],['reviews',review],['content',content]]){
  handlers['GET /admin/'+resource]={items:[row],total:1};handlers['GET /admin/'+resource+'/'+row.id]=r=>r.fulfill({json:row})
  }
  handlers['PATCH /admin/delivery/d']=r=>{expect(r.request().postDataJSON()).toEqual({name:'Local',currency:'USD',fee:350,serviceArea:'North',enabled:true});return r.fulfill({json:{}})}
  handlers['GET /admin/settings']=settings
- handlers['PATCH /admin/settings']=r=>{expect(r.request().postDataJSON()).toEqual({storeName:'Market',contactEmail:'help@example.test',contactPhone:'123',paymentMethods:['cash']});return r.fulfill({json:{}})}
+ handlers['PATCH /admin/settings']=r=>{expect(r.request().postDataJSON()).toEqual({storeName:'Market',contactEmail:'help@example.test',contactPhone:'123',paymentMethods:['cash','payme']});return r.fulfill({json:{}})}
  handlers['POST /admin/reviews/r/moderation']=r=>{expect(r.request().postDataJSON()).toEqual({decision:'approve'});review.status='approved';return r.fulfill({json:{}})}
  handlers['PATCH /admin/content/f']=r=>{expect(r.request().postDataJSON()).toEqual({slug:'returns',title:'Returns',body:'Contact support.',published:true});return r.fulfill({json:{}})}
  await setup(page,handlers)
  await page.getByRole('link',{name:'Delivery methods'}).click();await page.getByRole('button',{name:'Edit'}).click();await page.getByLabel('Fee (minor units)').fill('350');await page.getByRole('button',{name:'Save changes'}).click();await expect(page.getByText('Changes saved.')).toBeVisible()
- await page.getByRole('link',{name:'Store settings'}).click();await page.getByLabel('Enabled payment methods').selectOption('cash');await page.getByRole('button',{name:'Save changes'}).click();await expect(page.getByText('Changes saved.')).toBeVisible()
+ await page.getByRole('link',{name:'Store settings'}).click();await page.getByLabel('Enabled payment methods').selectOption(['cash','payme']);await page.getByRole('button',{name:'Save changes'}).click();await expect(page.getByText('Changes saved.')).toBeVisible()
  await page.getByRole('link',{name:'Reviews'}).click();await page.getByRole('button',{name:'View'}).click();page.once('dialog',d=>d.accept());await page.getByRole('button',{name:'approve',exact:true}).click();await expect(page.getByText('approved',{exact:true})).toBeVisible()
- await page.getByRole('link',{name:'Store pages'}).click();await page.getByRole('button',{name:'Edit'}).click();await page.getByLabel('Published').check();await page.getByRole('button',{name:'Save changes'}).click();await expect(page.getByText('Changes saved.')).toBeVisible()
+ await page.getByRole('link',{name:'Store pages'}).click();await page.getByRole('button',{name:'Edit'}).click();await page.getByRole('checkbox',{name:'Published'}).check();await page.getByRole('button',{name:'Save changes'}).click();await expect(page.getByText('Changes saved.')).toBeVisible()
+})
+
+test('Admin reconciles Payme attempts without exposing unavailable actions',async({page})=>{
+ const entry={id:42,provider:'payme',providerTransactionId:'abcdefabcdefabcdefabcdef',state:-2,currency:'UZS',amount:26000,reason:5,providerTimeMs:1700000000000,createTimeMs:1700000000001,performTimeMs:1700000000002,cancelTimeMs:1700000000003}
+ const order={id:7,number:'EC-7',items:[],payment:'payme',paymentStatus:'refunded',total:26000,deliveryFee:0,currency:'UZS',status:'cancelled',allowedTransitions:[],transactions:[entry,{...entry,id:41,providerTransactionId:'123456789012345678901234',state:-1,performTimeMs:0,reason:4}]}
+ await setup(page,{'GET /admin/orders':{items:[order],total:1},'GET /admin/orders/7':order})
+ await page.getByRole('link',{name:'Orders'}).click()
+ await page.getByRole('button',{name:'View'}).click()
+ const history=page.getByRole('region',{name:'Payment transactions'})
+ await expect(history.getByRole('article')).toHaveCount(2)
+ for(const value of [entry.providerTransactionId,'26000 tiyin (UZS)','Refund (5)','Timeout (4)','Reversed after payment',new Date(entry.performTimeMs).toISOString()])await expect(history).toContainText(value)
+ await expect(page.getByRole('button',{name:'pack',exact:true})).toHaveCount(0)
 })
