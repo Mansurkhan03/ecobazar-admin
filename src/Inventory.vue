@@ -1,6 +1,6 @@
 <script setup>
 import { ref, onMounted } from "vue";
-import { request } from "./api";
+import { can, request } from "./api";
 import StockAdjustment from "./StockAdjustment.vue";
 const tab = ref("low-stock"),
   items = ref([]),
@@ -128,7 +128,10 @@ onMounted(() => load());
                 <td>{{ row.reason }}<br />{{ row.note }}</td>
                 <td>
                   <RouterLink
-                    v-if="row.referenceType === 'order' || row.orderId"
+                    v-if="
+                      can('orders') &&
+                      (row.referenceType === 'order' || row.orderId)
+                    "
                     :to="'/orders?id=' + (row.orderId || row.referenceId)"
                     >{{ row.referenceType }} #{{ row.referenceId }}</RouterLink
                   ><span v-else

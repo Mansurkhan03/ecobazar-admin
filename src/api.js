@@ -25,7 +25,8 @@ export async function request(path, method = "GET", payload, requestKey) {
   });
   if (token !== session.token) throw Error("The session changed.");
   if (response.status === 401) clear();
-  if (response.status === 403) clear(true);
+  if (response.status === 403)
+    throw Error("Access denied. Your role does not permit this action.");
   const data = await response.json().catch(() => null);
   if (!response.ok)
     throw Object.assign(
@@ -43,9 +44,33 @@ export async function request(path, method = "GET", payload, requestKey) {
     );
   return data;
 }
+export function can(key) {
+  return (
+    !!session.user &&
+    (session.user.roles?.includes("ROLE_ADMIN") ||
+      session.user.capabilities?.[key] === true)
+  );
+}
+export function visible(key) {
+  const permissions = {
+    products: "catalog",
+    inventory: "catalog",
+    categories: "catalog",
+    "promo-codes": "promos",
+    returns: "fulfillment",
+    orders: "orders",
+    customers: "customers",
+    "audit-logs": "audit",
+    staff: "staff",
+  };
+  return can(permissions[key] || "administration");
+}
 export async function identify() {
   const user = await request("/me");
-  if (!user.roles?.includes("ROLE_ADMIN")) {
+  if (
+    !user.roles?.includes("ROLE_ADMIN") &&
+    !Object.values(user.capabilities || {}).some(Boolean)
+  ) {
     clear(true);
     throw Error("Administrator access required.");
   }

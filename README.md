@@ -2,7 +2,7 @@
 
 The store owner's independent Vue 3 / Vite application. Use Node 22 and run `npm ci && npm run dev`, or `docker compose up dev`. Open http://localhost:5174. Copy .env.example to .env.local and set VITE_API_URL to the Symfony API base before development or build. The default /api requires a same-origin reverse proxy. For a different origin configure API CORS for this frontend, Authorization, the documented HTTP methods and file uploads. The bundle contains public configuration only.
 
-Sign in with a backend-provisioned administrator. The application uses the storefront's login and logout endpoints, then checks /me for ROLE_ADMIN. Tokens stay in the current browser tab. Each privileged endpoint must independently enforce the role. A rejected or expired session removes the protected workspace. There is no default password or built-in production demo.
+Sign in with a backend-provisioned administrator. The application uses the storefront's login and logout endpoints, then reads roles and capabilities from /me. ROLE_ADMIN retains full access. Catalog, order and finance managers can sign in with their assigned permissions. Tokens stay in the current browser tab. Each privileged endpoint must independently enforce the role. An expired session removes the protected workspace. A forbidden action displays an access error. There is no default password or built-in production demo.
 
 ## Operator workflows
 
@@ -35,3 +35,9 @@ Shared project requirements and implementation plans are preserved in the ecobaz
 Enable Payme alongside cash under Store settings once the UZS cashier is configured on the server. In Orders → View, compare the provider ID, merchant transaction, tiyin and UTC timestamps against Payme. Refunds must originate in the merchant cabinet before shipment. The order refreshes on reopening.
 
 Use Orders to enter shipment tracking and update it while shipped. Returns opens a status-filtered inspection queue. Approve or reject, then inspect each returned line. Only resellable lines go back into stock. Refunds record payments settled outside Admin. Pending records reserve the balance until completed or failed. Payme settlements require the external reference.
+
+## Staff and audit
+
+In Staff / Roles, search by exact registered email, verify the account holder independently and grant only the roles needed. Catalog covers products, variants, inventory and promotions. Orders covers fulfillment, returns and customer contacts. Finance covers order review, payments, refunds, promotions and audit history. Roles combine. Only super-admins can change roles, configure the shop or access the overview. Clearing all staff roles restores customer-only access. Changes invalidate existing sessions.
+
+Audit log supports actor email or ID, action, entity type and ID, and inclusive UTC dates. Expand Before → After to inspect each change. Sensitive fields are omitted or masked.

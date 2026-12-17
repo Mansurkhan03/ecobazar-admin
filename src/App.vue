@@ -1,7 +1,19 @@
 <script setup>
-import { ref, onMounted } from "vue";
-import { session, login, logout, identify, clear } from "./api";
+import { computed, ref, onMounted, watch } from "vue";
+import { useRouter, useRoute } from "vue-router";
+import { visible, session, login, logout, identify, clear } from "./api";
 import { titles } from "./resources";
+const router = useRouter(),
+  route = useRoute();
+const sections = computed(() =>
+  Object.fromEntries(Object.entries(titles).filter(([key]) => visible(key))),
+);
+watch([() => session.user, () => route.name], () => {
+  if (session.user && route.name === "dashboard" && !visible("dashboard")) {
+    const first = Object.keys(sections.value)[0];
+    if (first) router.replace({ name: first });
+  }
+});
 const email = ref(""),
   password = ref(""),
   error = ref(""),
@@ -79,7 +91,7 @@ onMounted(async () => {
       >
       <nav>
         <RouterLink
-          v-for="(label, key) in titles"
+          v-for="(label, key) in sections"
           :key="key"
           :to="{ name: key }"
           @click="menu = false"
@@ -99,7 +111,10 @@ onMounted(async () => {
       </header>
       <div class="workspace">
         <h1>{{ titles[$route.name] }}</h1>
-        <RouterView :key="$route.name" />
+        <RouterView v-if="sections[$route.name]" :key="$route.name" />
+        <p v-else-if="$route.name !== 'dashboard'" role="alert">
+          Access denied. Choose a section available to your role.
+        </p>
       </div>
     </main>
   </div>

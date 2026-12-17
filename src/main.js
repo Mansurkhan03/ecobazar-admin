@@ -6,6 +6,7 @@ import App from "./App.vue";
 import PromoCodes from "./PromoCodes.vue";
 import Inventory from "./Inventory.vue";
 import Dashboard from "./Dashboard.vue";
+import Directory from "./Directory.vue";
 import Records from "./Records.vue";
 import { titles } from "./resources";
 import "./style.css";
@@ -19,7 +20,9 @@ const routes = Object.keys(titles).map((key) => ({
         ? Inventory
         : key === "promo-codes"
           ? PromoCodes
-          : Records,
+          : ["customers", "audit-logs", "staff"].includes(key)
+            ? Directory
+            : Records,
   props: key === "dashboard" ? false : { resource: key },
 }));
 routes.push({ path: "/:pathMatch(.*)*", redirect: "/" });

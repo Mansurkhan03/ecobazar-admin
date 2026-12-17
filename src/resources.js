@@ -46,6 +46,9 @@ export const titles = {
   delivery: "Delivery methods",
   content: "Store pages",
   settings: "Store settings",
+  customers: "Customers",
+  "audit-logs": "Audit log · O‘zgarishlar jurnali",
+  staff: "Staff / Roles · Xodimlar va rollar",
 };
 export const filters = {
   returns: ["requested", "approved", "rejected", "received", "completed"],

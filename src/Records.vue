@@ -1,6 +1,6 @@
 <script setup>
 import { ref, onMounted } from "vue";
-import { request, itemPath, amount } from "./api";
+import { can, request, itemPath, amount } from "./api";
 import { schemas, filters } from "./resources";
 import Editor from "./Editor.vue";
 import ShipmentEditor from "./ShipmentEditor.vue";
@@ -178,7 +178,7 @@ onMounted(() =>
         </template>
       </dl>
       <PaymentHistory
-        v-if="record.payment === 'payme'"
+        v-if="can('payments') && record.payment === 'payme'"
         :entries="record.transactions"
       />
       <h3>Purchased items</h3>
@@ -202,8 +202,9 @@ onMounted(() =>
       <strong>Total · {{ amount(record.total, record.currency) }}</strong>
       <ShipmentEditor
         v-if="
-          record.allowedTransitions?.includes('ship') ||
-          record.status === 'shipped'
+          can('fulfillment') &&
+          (record.allowedTransitions?.includes('ship') ||
+            record.status === 'shipped')
         "
         :key="record.version"
         :order="record"
@@ -217,7 +218,7 @@ onMounted(() =>
         :busy="busy"
         @save="saveAfterSale"
       />
-      <div class="actions">
+      <div class="actions" v-if="can('fulfillment')">
         <button
           v-for="t in record.allowedTransitions.filter((t) => t !== 'ship')"
           :key="t"

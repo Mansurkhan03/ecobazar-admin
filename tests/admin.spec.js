@@ -189,3 +189,41 @@ test('promo code management keeps usage read-only and converts UTC dates',async(
  await page.getByText('Activate',{exact:true}).click()
  await expect(page.getByText('Active',{exact:true})).toBeVisible()
 })
+
+test('finance can inspect audit diffs and refund but cannot ship orders or manage staff',async({page})=>{
+ const row={id:5,number:'ECO-5',items:[],currency:'UZS',deliveryFee:0,total:500,status:'delivered',returns:[],refunds:[],remainingRefundable:500,paid:500,refunded:0,pendingRefund:0,allowedTransitions:['cancel','ship']}
+ await setup(page,{
+ 'GET /me':{roles:['ROLE_FINANCE_MANAGER'],capabilities:{orders:true,payments:true,refunds:true,promos:true,audit:true}},
+ 'GET /admin/orders':{items:[row],total:1},'GET /admin/orders/5':row,
+ 'GET /admin/promo-codes':{items:[],total:0},
+ 'GET /admin/audit-logs':{items:[{id:1,actor:{email:'owner@example.test',roles:['ROLE_ADMIN']},action:'product.price_updated',entityType:'product',entityId:4,createdAt:1700000000,changes:{before:{price:100},after:{price:200}}}],page:1,total:1}
+ })
+ await page.getByRole('link',{name:'Orders',exact:true}).click()
+ await page.getByText('View',{exact:true}).click()
+ await expect(page.getByRole('button',{name:'Record refund'})).toBeVisible()
+ await expect(page.getByRole('button',{name:'cancel'})).toHaveCount(0)
+ await expect(page.getByLabel('Tracking number')).toHaveCount(0)
+ await expect(page.getByRole('link',{name:/Staff|Inventory|Products/})).toHaveCount(0)
+ await page.getByRole('link',{name:/Audit log/}).click()
+ await page.getByText('Before → After').click()
+ await expect(page.getByText('100 → 200')).toBeVisible()
+ await page.evaluate(()=>location.hash='/staff')
+ await expect(page.getByRole('alert')).toContainText('Access denied')
+})
+test('staff editor protects self and submits only selected roles',async({page})=>{
+ const owner={id:1,email:'owner@example.test',roles:['ROLE_ADMIN']}
+ await setup(page,{
+ 'GET /me':owner,
+ 'GET /admin/staff':{page:1,total:2,items:[owner,{id:2,email:'ops@example.test',roles:['ROLE_ORDER_MANAGER']}]},
+ 'PATCH /admin/staff/2/roles':r=>{
+ expect(r.request().postDataJSON()).toEqual({roles:['ROLE_ORDER_MANAGER','ROLE_FINANCE_MANAGER']})
+ return r.fulfill({status:204})
+ }
+ })
+ await page.getByRole('link',{name:/Staff/}).click()
+ await expect(page.getByLabel('Super-admin').first()).toBeDisabled()
+ await page.getByLabel('Finance').last().check()
+ page.once('dialog',d=>d.accept())
+ await page.getByText('Save roles').last().click()
+ await expect(page.getByRole('status')).toContainText('Saved access')
+})
