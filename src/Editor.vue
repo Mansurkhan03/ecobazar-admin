@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from "vue";
 import { onBeforeRouteLeave } from "vue-router";
+import StockAdjustment from "./StockAdjustment.vue";
 import { schemas } from "./resources";
 import { request, itemPath } from "./api";
 const props = defineProps({ resource: String, record: Object }),
@@ -26,7 +27,30 @@ const fields = schemas[props.resource],
   busy = ref(false),
   error = ref(""),
   violations = ref({});
-const snapshot = () => JSON.stringify([form.value, images.value]),
+const variants = ref(
+  props.record.variants?.map((v) => ({ ...v })) ?? [
+    { isDefault: true, isActive: true },
+  ],
+);
+function addVariant() {
+  variants.value.push({
+    isActive: true,
+    price: form.value.price,
+    stockQuantity: 0,
+  });
+}
+function updateStock(v, result) {
+  v.stockQuantity = result.stockQuantity;
+  if (v.isDefault) form.value.stock = result.stockQuantity;
+}
+const snapshot = () =>
+    JSON.stringify([
+      props.record.id ? { ...form.value, stock: undefined } : form.value,
+      images.value,
+      variants.value.map((v) =>
+        v.id ? { ...v, stockQuantity: undefined } : v,
+      ),
+    ]),
   initial = snapshot(),
   dirty = computed(() => snapshot() !== initial);
 function leave() {
@@ -88,8 +112,21 @@ async function save() {
           ? itemPath(props.resource, id)
           : "/admin/" + props.resource;
     const body = { ...form.value };
-    if (props.resource === "products")
+    if (props.resource === "products") {
       body.imageIds = images.value.map((i) => i.id);
+      if (id != null) delete body.stock;
+      body.variants = variants.value.map((v) => ({
+        id: v.id,
+        isDefault: v.isDefault,
+        sku: v.sku?.trim() || undefined,
+        label: v.label?.trim() || undefined,
+        price: v.isDefault ? undefined : v.price,
+        stockQuantity: v.id || v.isDefault ? undefined : v.stockQuantity,
+        lowStockThreshold:
+          v.lowStockThreshold === "" ? null : v.lowStockThreshold,
+        isActive: v.isActive,
+      }));
+    }
     await request(path, single || id != null ? "PATCH" : "POST", body);
     emit("saved");
   } catch (e) {
@@ -166,6 +203,7 @@ async function save() {
             required
             min="0"
             step="1"
+            :readonly="key === 'stock' && record.id != null"
             v-model.number="form[key]" /><input
             v-else
             :type="type || 'text'"
@@ -177,6 +215,77 @@ async function save() {
         }}</small></template
       >
       <section v-if="resource === 'products'">
+        <h3>Variants</h3>
+        <p>
+          The default pack uses the price and stock above. Adjustments are saved
+          immediately. Deactivate a saved pack to remove it from sale.
+        </p>
+        <section
+          class="variant-fields"
+          v-for="(v, index) in variants"
+          :key="v.id ?? 'draft-' + index"
+        >
+          <strong>{{
+            v.isDefault ? "Default pack" : "Pack " + (index + 1)
+          }}</strong>
+          <label
+            >SKU<input
+              v-model="v.sku"
+              :required="!!v.id || !v.isDefault"
+              :placeholder="v.isDefault ? 'Auto-generated' : 'APPLE-500G'"
+              maxlength="100"
+          /></label>
+          <label
+            >Label<input
+              v-model="v.label"
+              :required="!!v.id || !v.isDefault"
+              :placeholder="v.isDefault ? form.unit : '500 g'"
+          /></label>
+          <label v-if="!v.isDefault"
+            >Pack price (minor units)<input
+              type="number"
+              required
+              min="0"
+              v-model.number="v.price"
+          /></label>
+          <label v-if="!v.isDefault"
+            >Pack stock<input
+              type="number"
+              required
+              min="0"
+              v-model.number="v.stockQuantity"
+              :readonly="!!v.id"
+          /></label>
+          <label
+            >Low-stock threshold<input
+              type="number"
+              min="0"
+              v-model.number="v.lowStockThreshold"
+              placeholder="5"
+          /></label>
+          <label class="check"
+            ><input type="checkbox" v-model="v.isActive" />Active</label
+          >
+          <StockAdjustment
+            v-if="v.id"
+            :variant="v"
+            @updated="updateStock(v, $event)"
+          />
+          <button
+            v-else-if="!v.isDefault"
+            type="button"
+            class="secondary"
+            @click="variants.splice(index, 1)"
+          >
+            Remove pack
+          </button>
+        </section>
+        <button type="button" class="secondary" @click="addVariant">
+          Add variant
+        </button>
+        <p role="alert" v-if="violations.sku || violations.label">
+          {{ violations.sku || violations.label }}
+        </p>
         <h3>Product images</h3>
         <ol class="media">
           <li v-for="(image, i) in images" :key="image.id">
@@ -229,3 +338,19 @@ async function save() {
     </div>
   </form>
 </template>
+
+<style scoped>
+.variant-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr));
+  align-items: center;
+  gap: 0.8rem;
+  background: #f3f8f4;
+  padding: 1rem;
+  border-radius: 12px;
+  margin-bottom: 1rem;
+}
+.variant-fields strong {
+  grid-column: 1/-1;
+}
+</style>

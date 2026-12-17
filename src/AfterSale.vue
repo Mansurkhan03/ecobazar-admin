@@ -77,9 +77,12 @@ function resolve(entry, status) {
       </p>
       <form @submit.prevent="transition(entry, 'receive')">
         <div v-for="item in entry.items" :key="item.orderItem">
-          <p>{{ item.quantity }} × {{ item.name }} · {{ item.reason }}</p>
+          <p>
+            {{ item.quantity }} × {{ item.name }} {{ item.variantLabel }} ·
+            {{ item.reason }}
+          </p>
           <label v-if="entry.status === 'approved'"
-            >Condition · {{ item.name }}
+            >Condition · {{ item.name }} {{ item.variantLabel }}
             <select required v-model="item.conditionStatus">
               <option disabled value="">Select condition</option>
               <option value="resellable">

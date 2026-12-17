@@ -123,7 +123,13 @@ function stateOf(r) {
   if ("visible" in r) return r.visible ? "Visible" : "Hidden";
   return r.enabled ? "Enabled" : "Disabled";
 }
-onMounted(reload);
+import { useRoute } from "vue-router";
+const route = useRoute();
+onMounted(() =>
+  route.query.id && ["orders", "products"].includes(resource)
+    ? detail({ id: route.query.id })
+    : reload(),
+);
 </script>
 <template>
   <p role="status" v-if="notice">{{ notice }}</p>
@@ -177,8 +183,8 @@ onMounted(reload);
       />
       <h3>Purchased items</h3>
       <ul>
-        <li v-for="i in record.items" :key="i.id">
-          {{ i.quantity }} × {{ i.name }} ·
+        <li v-for="i in record.items" :key="i.orderItem ?? i.id">
+          {{ i.quantity }} × {{ i.name }} {{ i.variantLabel }} {{ i.sku }} ·
           {{ amount(i.amount, record.currency) }}
         </li>
       </ul>
@@ -280,7 +286,14 @@ onMounted(reload);
             <td>
               <span class="pill">{{ stateOf(r) }}</span>
             </td>
-            <td v-if="resource === 'products'">{{ r.stock }}</td>
+            <td v-if="resource === 'products'">
+              <template v-if="r.variants?.length > 1"
+                ><div v-for="v in r.variants" :key="v.id">
+                  {{ v.label }} · {{ v.stockQuantity }}
+                  <small v-if="!v.isActive">Inactive</small>
+                </div></template
+              ><template v-else>{{ r.stock }}</template>
+            </td>
             <td v-if="resource === 'reviews'">{{ r.rating }} / 5</td>
             <td>
               <button class="secondary" :disabled="busy" @click="detail(r)">

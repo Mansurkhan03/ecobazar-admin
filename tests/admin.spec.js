@@ -138,3 +138,20 @@ test('inspect a return from the queue and record a linked cash refund',async({pa
  await expect(page.getByText(/Refund #91 · completed/)).toBeVisible()
  await expect(page.getByLabel(/Amount/)).toHaveAttribute('max','100')
 })
+
+test('inspect alerts and adjust a pack with a ledger reason',async({page})=>{
+ const pack={id:9,sku:'APPLE-500',label:'500 g',productName:'Apple',stockQuantity:1,lowStockThreshold:2}
+ await setup(page,{
+ 'GET /admin/inventory/low-stock':r=>r.fulfill({json:{items:pack.stockQuantity<=2?[pack]:[],total:1}}),
+ 'POST /admin/variants/9/adjust-stock':r=>{expect(r.request().postDataJSON()).toEqual({quantityDelta:4,reason:'manual_restock'});pack.stockQuantity=5;return r.fulfill({json:pack})},
+ 'GET /admin/inventory/movements':{items:[{...pack,quantityDelta:4,stockBefore:1,stockAfter:5,reason:'manual_restock'}],total:1}
+ })
+ await page.getByRole('link',{name:/Ombor/}).click()
+ await page.getByRole('button',{name:'Adjust stock'}).click()
+ await page.getByLabel('Quantity change').fill('4')
+ await page.getByLabel('Reason').selectOption('manual_restock')
+ await page.getByRole('button',{name:'Apply change'}).click()
+ await expect(page.getByText('No low-stock variants.')).toBeVisible()
+ await page.getByRole('button',{name:/Movement history/}).click()
+ await expect(page.locator('tbody')).toContainText('1 → 5')
+})
