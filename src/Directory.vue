@@ -1,8 +1,8 @@
 <script setup>
 import { usePagination } from "./pagination";
 import PageControls from "./PageControls.vue";
-import { ref, onMounted } from "vue";
-import { request, session, clear } from "./api";
+import { ref } from "vue";
+import { request, session, clear, visible } from "./api";
 const { resource } = defineProps({ resource: String });
 const audit = resource === "audit-logs",
   staff = resource === "staff";
@@ -16,7 +16,7 @@ const filters = ref({}),
   busy = ref(false),
   error = ref(""),
   message = ref("");
-const { result, loadPage } = usePagination(
+const { result, loadPage, restoreList } = usePagination(
   "/admin/" + resource,
   () => filters.value,
   25,
@@ -27,7 +27,7 @@ async function load(page = 1, limit) {
   message.value = "";
   try {
     await loadPage(page, limit);
-    if (staff)
+    if (staff && result.value)
       for (const row of result.value.items)
         row.roles = row.roles.filter((key) => Object.hasOwn(roles, key));
   } catch (e) {
@@ -65,7 +65,38 @@ async function save(row) {
     busy.value = false;
   }
 }
-onMounted(() => load());
+const filterKeys = audit
+  ? ["actor", "action", "entityType", "entityId", "from", "to"]
+  : staff
+    ? ["email"]
+    : [];
+restoreList(busy, filterKeys, (values, page, limit) => {
+  filters.value = values;
+  load(page, limit);
+});
+const destinations = {
+  product: "products",
+  category: "categories",
+  order: "orders",
+  delivery: "delivery",
+  page: "content",
+  review: "reviews",
+  promo_code: "promo-codes",
+};
+function auditTarget(row) {
+  if (row.entityType === "store_settings" && visible("settings"))
+    return { name: "settings" };
+  let target = destinations[row.entityType];
+  let id = row.entityId;
+  if (row.entityType === "refund" || row.entityType === "variant") {
+    const variant = row.entityType === "variant";
+    target = variant ? "products" : "orders";
+    const key = variant ? "productId" : "purchase";
+    id = row.changes.after[key] ?? row.changes.before[key];
+  }
+  if (target && visible(target) && /^\d+$/.test(id))
+    return { name: target + "-detail", params: { id } };
+}
 </script>
 <template>
   <section class="card directory">
@@ -161,7 +192,12 @@ onMounted(() => load());
                   <span class="pill">{{ row.action }}</span>
                 </td>
                 <td data-label="Entity">
-                  {{ row.entityType }} #{{ row.entityId }}
+                  <RouterLink v-if="auditTarget(row)" :to="auditTarget(row)"
+                    >{{ row.entityType }} #{{ row.entityId }}</RouterLink
+                  >
+                  <template v-else
+                    >{{ row.entityType }} #{{ row.entityId }}</template
+                  >
                 </td>
                 <td>
                   <details>

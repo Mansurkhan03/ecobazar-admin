@@ -171,6 +171,7 @@ test('inspect a return from the queue and record a linked cash refund',async({pa
  page.on('dialog',d=>d.accept())
  await page.getByRole('link',{name:'Returns'}).click()
  await page.getByRole('button',{name:'View'}).click()
+ await expect(page).toHaveURL('/#/orders/5')
  await expect(page.getByLabel(/Condition/)).toHaveValue('')
  await page.getByLabel(/Condition/).selectOption('resellable')
  await page.getByRole('button',{name:'Mark received'}).click()
@@ -347,6 +348,7 @@ test('promo code management keeps usage read-only and converts UTC dates',async(
  items.push({...data,id:1,usedCount:2})
  return r.fulfill({json:items[0]})
  },
+ 'GET /admin/promo-codes/1':r=>r.fulfill({json:items[0]}),
  'PATCH /admin/promo-codes/1':r=>{
  const data=r.request().postDataJSON()
  expect(data.usedCount).toBeUndefined()
@@ -356,6 +358,7 @@ test('promo code management keeps usage read-only and converts UTC dates',async(
  })
  await page.getByRole('link',{name:/Promo codes/}).click()
  await page.getByText('New promo code').click()
+ await expect(page).toHaveURL('/#/promo-codes/new')
  await page.getByLabel('Code',{exact:true}).fill('SAVE')
  await page.getByLabel('Value (%)').fill('10')
  await page.getByLabel('Global limit').fill('4')
@@ -363,6 +366,8 @@ test('promo code management keeps usage read-only and converts UTC dates',async(
  await page.getByText('Save promo code').click()
  await expect(page.getByText('2 / 4')).toBeVisible()
  await page.getByText('Edit',{exact:true}).click()
+ await expect(page).toHaveURL('/#/promo-codes/1')
+ await page.reload()
  await page.getByLabel('Value (%)').fill('20')
  await page.getByText('Save promo code').click()
  await expect(page.getByText('20%')).toBeVisible()

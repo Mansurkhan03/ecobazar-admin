@@ -1,7 +1,7 @@
 <script setup>
 import { usePagination } from "./pagination";
 import PageControls from "./PageControls.vue";
-import { computed, ref, onMounted } from "vue";
+import { computed, ref } from "vue";
 import { can, request } from "./api";
 import StockAdjustment from "./StockAdjustment.vue";
 const tab = ref("low-stock"),
@@ -10,10 +10,11 @@ const tab = ref("low-stock"),
   error = ref(""),
   confirmation = ref(""),
   busy = ref(false);
-const { result, loadPage } = usePagination(
+const { result, loadPage, restoreList, remember } = usePagination(
   "/admin/inventory/movements",
   () => filters.value,
   50,
+  { tab: "movements" },
 );
 const list = computed(() =>
   tab.value === "movements" ? result.value : lowStock.value,
@@ -28,14 +29,24 @@ async function load(view = tab.value, page = 1, limit, adjustment) {
   tab.value = view;
   try {
     if (view === "movements") await loadPage(page, limit);
-    else lowStock.value = await request("/admin/inventory/low-stock");
+    else {
+      lowStock.value = await request("/admin/inventory/low-stock");
+      await remember({});
+    }
   } catch (e) {
     error.value = e.message;
   } finally {
     busy.value = false;
   }
 }
-onMounted(() => load());
+restoreList(
+  busy,
+  ["sku", "productId", "variantId", "reason", "from", "to", "tab"],
+  ({ tab, ...values }, page, limit) => {
+    filters.value = values;
+    load(tab === "movements" ? "movements" : "low-stock", page, limit);
+  },
+);
 </script>
 <template>
   <section class="card warehouse">
@@ -114,9 +125,15 @@ onMounted(() => load());
             <tr v-for="row in list.items" :key="row.id">
               <td>{{ row.sku }}</td>
               <td>
-                <RouterLink :to="'/products?id=' + row.productId">{{
-                  row.productName
-                }}</RouterLink>
+                <RouterLink
+                  v-if="row.productId"
+                  :to="{
+                    name: 'products-detail',
+                    params: { id: row.productId },
+                  }"
+                  >{{ row.productName }}</RouterLink
+                >
+                <span v-else>{{ row.productName }}</span>
                 · {{ row.label }}
               </td>
               <template v-if="tab === 'low-stock'"
@@ -138,9 +155,13 @@ onMounted(() => load());
                   <RouterLink
                     v-if="
                       can('orders') &&
-                      (row.referenceType === 'order' || row.orderId)
+                      ((row.referenceType === 'order' && row.referenceId) ||
+                        row.orderId)
                     "
-                    :to="'/orders?id=' + (row.orderId || row.referenceId)"
+                    :to="{
+                      name: 'orders-detail',
+                      params: { id: row.orderId || row.referenceId },
+                    }"
                     >{{ row.referenceType }} #{{ row.referenceId }}</RouterLink
                   ><span v-else
                     >{{ row.referenceType }} #{{ row.referenceId }}</span

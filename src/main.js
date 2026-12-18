@@ -8,24 +8,60 @@ import Inventory from "./Inventory.vue";
 import Dashboard from "./Dashboard.vue";
 import Directory from "./Directory.vue";
 import Records from "./Records.vue";
-import { titles } from "./resources";
+import { schemas, titles } from "./resources";
 import "./style.css";
-const routes = Object.keys(titles).map((key) => ({
-  path: key === "dashboard" ? "/" : "/" + key,
-  name: key,
-  component:
-    key === "dashboard"
+const routes = [];
+for (const resource of Object.keys(titles)) {
+  const path = resource === "dashboard" ? "/" : "/" + resource;
+  const component =
+    resource === "dashboard"
       ? Dashboard
-      : key === "inventory"
+      : resource === "inventory"
         ? Inventory
-        : key === "promo-codes"
+        : resource === "promo-codes"
           ? PromoCodes
-          : ["customers", "audit-logs", "staff"].includes(key)
+          : ["customers", "audit-logs", "staff"].includes(resource)
             ? Directory
-            : Records,
-  props: key === "dashboard" ? false : { resource: key },
-}));
+            : Records;
+  const props =
+    component === Records || component === Directory || component === PromoCodes
+      ? { resource }
+      : false;
+  const meta = { resource };
+  const list = { path, name: resource, component, props, meta };
+  routes.push(list);
+  const editable =
+    (schemas[resource] && resource !== "settings") || component === PromoCodes;
+  if (!editable && !["orders", "reviews"].includes(resource)) continue;
+
+  if (editable)
+    routes.push({
+      path: path + "/new",
+      name: resource + "-new",
+      component,
+      meta,
+      props: { ...props, creating: true },
+    });
+  const name = resource + "-detail";
+  routes.push({
+    path: path + "/:id([a-zA-Z0-9_-]+)",
+    name,
+    component,
+    meta,
+    props: (route) => ({ ...props, id: route.params.id }),
+  });
+}
 routes.push({ path: "/:pathMatch(.*)*", redirect: "/" });
-createApp(App)
-  .use(createRouter({ history: createWebHashHistory(), routes }))
-  .mount("#app");
+const router = createRouter({ history: createWebHashHistory(), routes });
+router.beforeEach((to) => {
+  const name = to.name + "-detail";
+  const { id, ...query } = to.query;
+  if (
+    router.hasRoute(name) &&
+    typeof id === "string" &&
+    /^[a-zA-Z0-9_-]+$/.test(id) &&
+    id !== "new"
+  )
+    return { name, params: { id }, query, replace: true };
+});
+createApp(App).use(router).mount("#app");

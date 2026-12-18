@@ -6,6 +6,12 @@ Sign in with a backend-provisioned administrator. The application uses the store
 
 Sign out closes the workspace immediately, cancels pending requests and clears credentials, permissions and refund retry keys from this tab. POST /auth/logout uses the outgoing bearer token with a four-second timeout. If revocation cannot be confirmed, the token may remain valid on the server until expiry. After signing back in, check the order ledger before retrying an interrupted refund.
 
+## Record navigation
+
+Admin uses hash routes for static hosting. Bookmark lists such as `#/products?search=apple&status=published&page=2`, individual records such as `#/products/42`, or creation forms such as `#/products/new`. The same pattern covers categories, delivery methods, store pages and promo codes. Orders and reviews have read and action views. Returns open their owning order for inspection and refunds. Staff roles stay inline, customers and audit entries stay in their directories, and settings is a singleton.
+
+Legacy list URLs with `?id=42` redirect to the corresponding detail path. Applied filters and pagination belong to the list history entry. Back and Cancel restore the originating list. A standalone bookmark falls back to the resource list.
+
 ## Pagination
 
 Records, directories and inventory movements use one-based pages. Search, filter, section and page size changes start at page 1. Default page sizes are 20 records, 25 directory entries and 50 movements. The API returns the matching total before slicing. If a page disappears, Admin requests the last valid page once with the same filters. Only a zero total displays the empty state. A second inconsistent response shows a retryable error.

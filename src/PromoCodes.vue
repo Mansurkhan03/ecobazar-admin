@@ -1,6 +1,13 @@
 <script setup>
 import { ref, onMounted } from "vue";
-import { request, amount } from "./api";
+import { request, amount, itemPath } from "./api";
+import { useRecordNavigation } from "./recordNavigation";
+const { resource, id, creating } = defineProps({
+  resource: String,
+  id: String,
+  creating: Boolean,
+});
+const { openRecord, backToList } = useRecordNavigation(resource);
 const endpoint = "/admin/promo-codes",
   codes = ref([]),
   draft = ref(null),
@@ -28,9 +35,10 @@ async function refresh(write) {
   try {
     if (write) {
       await write();
-      draft.value = null;
+      if (draft.value) return backToList();
     }
-    codes.value = (await request(endpoint)).items;
+    if (id) edit(await request(itemPath(resource, id)));
+    else codes.value = (await request(endpoint)).items;
   } catch (e) {
     error.value = e.message;
   } finally {
@@ -62,7 +70,7 @@ function save() {
     ),
   );
 }
-onMounted(() => refresh());
+onMounted(() => (creating ? edit() : refresh()));
 </script>
 <template>
   <section class="card">
@@ -118,18 +126,19 @@ onMounted(() => refresh());
           type="button"
           class="secondary"
           :disabled="busy"
-          @click="
-            draft = null;
-            error = '';
-          "
+          @click="backToList"
         >
           Cancel
         </button>
       </div>
     </form>
+    <template v-else-if="id">
+      <p v-if="busy" role="status">Loading…</p>
+      <button v-else @click="backToList">Back to list</button>
+    </template>
     <template v-else>
       <div class="actions">
-        <button :disabled="busy" @click="edit()">New promo code</button
+        <button :disabled="busy" @click="openRecord()">New promo code</button
         ><button class="secondary" :disabled="busy" @click="refresh()">
           Refresh
         </button>
@@ -159,7 +168,9 @@ onMounted(() => refresh());
               <td>{{ row.isActive ? "Active" : "Inactive" }}</td>
               <td>
                 <div class="actions">
-                  <button :disabled="busy" @click="edit(row)">Edit</button>
+                  <button :disabled="busy" @click="openRecord(row.id)">
+                    Edit
+                  </button>
                   <button
                     :disabled="busy"
                     class="secondary"

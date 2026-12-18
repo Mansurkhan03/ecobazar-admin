@@ -1,14 +1,22 @@
 <script setup>
 import { usePagination } from "./pagination";
 import PageControls from "./PageControls.vue";
-import { ref, onMounted } from "vue";
+import { ref, onMounted, inject } from "vue";
+import { useRecordNavigation } from "./recordNavigation";
 import { can, request, itemPath, amount } from "./api";
 import { schemas, filters } from "./resources";
 import Editor from "./Editor.vue";
 import ShipmentEditor from "./ShipmentEditor.vue";
 import AfterSale from "./AfterSale.vue";
 import PaymentHistory from "./PaymentHistory.vue";
-const { resource } = defineProps({ resource: String });
+const { resource, id, creating } = defineProps({
+  resource: String,
+  id: String,
+  creating: Boolean,
+});
+const { openRecord, backToList } = useRecordNavigation(resource);
+const announce = inject("announceRecordChange");
+const isList = !creating && !id && resource !== "settings";
 const record = ref(null),
   busy = ref(false),
   error = ref(""),
@@ -19,7 +27,7 @@ const record = ref(null),
 const isOrder = resource === "orders" || resource === "returns";
 const collection = "/admin/" + resource,
   states = filters[resource];
-const { result, loadPage } = usePagination(
+const { result, loadPage, restoreList } = usePagination(
   collection,
   () => ({ q: q.value, status: status.value }),
   20,
@@ -36,36 +44,27 @@ async function run(fn) {
     busy.value = false;
   }
 }
-async function fetchList(page, limit) {
-  record.value = null;
-  if (resource === "settings") {
-    record.value = await request(collection);
-    key.value++;
-    return;
-  }
-  await loadPage(page, limit);
-}
-function changePage(page, limit) {
-  return run(() => fetchList(page, limit));
+async function fetchDetail() {
+  record.value = await request(id ? itemPath(resource, id) : collection);
+  key.value++;
 }
 function reload() {
-  return run(fetchList);
+  return run(isList ? () => loadPage() : fetchDetail);
+}
+function changePage(page, limit) {
+  return run(() => loadPage(page, limit));
 }
 function label(r) {
   return r.name || r.title || r.number || r.reference || r.productName || r.id;
 }
-function detail(r) {
-  return run(async () => {
-    record.value = await request(
-      itemPath(isOrder ? "orders" : resource, r.orderId ?? r.id),
-    );
-    key.value++;
-    notice.value = "";
-  });
-}
-async function saved() {
-  notice.value = "Changes saved.";
-  await reload();
+function saved() {
+  if (resource === "settings") {
+    notice.value = "Changes saved.";
+    reload();
+    return;
+  }
+  announce("Changes saved.");
+  backToList();
 }
 function search() {
   changePage(1);
@@ -74,8 +73,13 @@ async function remove(r) {
   if (!confirm("Delete " + label(r) + "?")) return;
   await run(async () => {
     await request(itemPath(resource, r.id), "DELETE");
+    if (!isList) {
+      announce("Record deleted.");
+      backToList();
+      return;
+    }
     notice.value = "Record deleted.";
-    await fetchList();
+    await loadPage();
   });
 }
 async function recordRefund(body, requestKey) {
@@ -134,13 +138,16 @@ function stateOf(r) {
   if ("visible" in r) return r.visible ? "Visible" : "Hidden";
   return r.enabled ? "Enabled" : "Disabled";
 }
-import { useRoute } from "vue-router";
-const route = useRoute();
-onMounted(() =>
-  route.query.id && ["orders", "products"].includes(resource)
-    ? detail({ id: route.query.id })
-    : reload(),
-);
+if (isList)
+  restoreList(busy, ["search", "q", "status"], (query, page, limit) => {
+    q.value = query.search || query.q || "";
+    status.value = states?.includes(query.status) ? query.status : "";
+    changePage(page, limit);
+  });
+onMounted(() => {
+  if (creating) record.value = {};
+  else if (!isList) reload();
+});
 </script>
 <template>
   <p role="status" v-if="notice">{{ notice }}</p>
@@ -148,23 +155,26 @@ onMounted(() =>
     {{ error }}
     <button
       class="secondary"
-      @click="record ? detail(record) : reload()"
+      @click="reload"
       v-if="!record || record.id != null"
     >
       Reload
     </button>
   </p>
   <p v-if="busy" role="status">Loading…</p>
+  <button v-if="error && id && !record" class="secondary" @click="backToList">
+    Back to list
+  </button>
   <Editor
     v-if="record && schemas[resource]"
     :key="key"
     :resource="resource"
     :record="record"
     @saved="saved"
-    @close="reload"
+    @close="backToList"
   />
   <section v-else-if="record" class="card">
-    <button class="secondary" @click="reload">Back to list</button>
+    <button class="secondary" @click="backToList">Back to list</button>
     <h2>{{ label(record) }}</h2>
     <p class="pill">{{ record.status }}</p>
     <template v-if="isOrder"
@@ -228,7 +238,7 @@ onMounted(() =>
         :order="record"
         :busy="busy"
         :record-refund="recordRefund"
-        @refresh="detail(record)"
+        @refresh="reload"
         @save="saveAfterSale"
       />
       <div class="actions" v-if="can('fulfillment')">
@@ -263,7 +273,7 @@ onMounted(() =>
       </div></template
     >
   </section>
-  <template v-else-if="resource !== 'settings'"
+  <template v-else-if="isList"
     ><form class="toolbar" @submit.prevent="search">
       <label
         >Search<input
@@ -281,11 +291,7 @@ onMounted(() =>
         class="secondary"
         type="button"
         :disabled="busy"
-        @click="
-          record = {};
-          key++;
-          notice = '';
-        "
+        @click="openRecord()"
       >
         Create new
       </button>
@@ -320,7 +326,15 @@ onMounted(() =>
             </td>
             <td v-if="resource === 'reviews'">{{ r.rating }} / 5</td>
             <td>
-              <button class="secondary" :disabled="busy" @click="detail(r)">
+              <button
+                class="secondary"
+                :disabled="busy"
+                @click="
+                  resource === 'returns'
+                    ? openRecord(r.orderId, 'orders')
+                    : openRecord(r.id)
+                "
+              >
                 {{ schemas[resource] ? "Edit" : "View" }}
               </button>
               <button

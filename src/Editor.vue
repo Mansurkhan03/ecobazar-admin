@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from "vue";
-import { onBeforeRouteLeave } from "vue-router";
+import { onBeforeRouteLeave, onBeforeRouteUpdate } from "vue-router";
 import StockAdjustment from "./StockAdjustment.vue";
 import { schemas } from "./resources";
 import { request, itemPath } from "./api";
@@ -51,8 +51,8 @@ const snapshot = () =>
         v.id ? { ...v, stockQuantity: undefined } : v,
       ),
     ]),
-  initial = snapshot(),
-  dirty = computed(() => snapshot() !== initial);
+  initial = ref(snapshot()),
+  dirty = computed(() => snapshot() !== initial.value);
 function leave() {
   return (
     !busy.value &&
@@ -66,6 +66,7 @@ function unload(e) {
   }
 }
 onBeforeRouteLeave(leave);
+onBeforeRouteUpdate((to, from) => to.path === from.path || leave());
 onMounted(async () => {
   window.addEventListener("beforeunload", unload);
   if (props.resource === "products") {
@@ -128,6 +129,7 @@ async function save() {
       }));
     }
     await request(path, single || id != null ? "PATCH" : "POST", body);
+    initial.value = snapshot();
     emit("saved");
   } catch (e) {
     error.value = e.message;
@@ -331,7 +333,7 @@ async function save() {
         type="button"
         class="secondary"
         :disabled="busy"
-        @click="leave() && emit('close')"
+        @click="emit('close')"
       >
         Cancel
       </button>

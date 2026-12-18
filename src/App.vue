@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, ref, onMounted, watch } from "vue";
+import { computed, nextTick, ref, onMounted, watch, provide } from "vue";
 import { useRouter, useRoute } from "vue-router";
 import { visible, session, login, logout, identify, clear } from "./api";
 import { titles } from "./resources";
@@ -14,6 +14,20 @@ watch([() => session.user, () => route.name], () => {
     if (first) router.replace({ name: first });
   }
 });
+const recordNotice = ref("");
+provide("announceRecordChange", (message) => {
+  const stop = router.afterEach((to, from, failure) => {
+    stop();
+    if (session.user && !failure) recordNotice.value = message;
+  });
+});
+watch(
+  () => route.path,
+  () => {
+    recordNotice.value = "";
+  },
+  { flush: "sync" },
+);
 const email = ref(""),
   password = ref(""),
   error = ref(""),
@@ -32,6 +46,7 @@ async function signIn() {
   }
 }
 async function signOut() {
+  recordNotice.value = "";
   logout();
   email.value = password.value = error.value = "";
   menu.value = false;
@@ -91,6 +106,7 @@ onMounted(async () => {
           v-for="(label, key) in sections"
           :key="key"
           :to="{ name: key }"
+          :class="{ 'router-link-active': key === $route.meta.resource }"
           @click="menu = false"
           >{{ label }}</RouterLink
         >
@@ -107,8 +123,9 @@ onMounted(async () => {
         ><strong>{{ session.user.name || session.user.email }}</strong>
       </header>
       <div class="workspace">
-        <h1>{{ titles[$route.name] }}</h1>
-        <RouterView v-if="sections[$route.name]" :key="$route.name" />
+        <h1>{{ titles[$route.meta.resource] }}</h1>
+        <p v-if="recordNotice" role="status">{{ recordNotice }}</p>
+        <RouterView v-if="sections[$route.meta.resource]" :key="$route.path" />
         <p v-else-if="$route.name !== 'dashboard'" role="alert">
           Access denied. Choose a section available to your role.
         </p>
