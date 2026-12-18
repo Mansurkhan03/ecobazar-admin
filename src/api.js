@@ -4,16 +4,24 @@ export const session = reactive({
   token: sessionStorage.getItem("admin.access") || "",
   user: null,
   forbidden: false,
+  notice: "",
 });
+let sessionRequests = new AbortController();
+
 export function clear(forbidden = false) {
+  sessionRequests.abort();
+  sessionRequests = new AbortController();
+  Object.assign(session, { token: "", user: null, forbidden, notice: "" });
   sessionStorage.removeItem("admin.access");
-  Object.assign(session, { token: "", user: null, forbidden });
+  localStorage.removeItem("admin.access");
 }
 export async function request(path, method = "GET", payload, requestKey) {
   const token = session.token,
     form = payload instanceof FormData;
+  const { signal } = sessionRequests;
   const response = await fetch(base + path, {
     method,
+    signal,
     cache: "no-store",
     headers: {
       Accept: "application/json",
@@ -23,11 +31,12 @@ export async function request(path, method = "GET", payload, requestKey) {
     },
     body: form ? payload : JSON.stringify(payload),
   });
+  const data = await response.json().catch(() => null);
+  signal.throwIfAborted();
   if (token !== session.token) throw Error("The session changed.");
   if (response.status === 401) clear();
   if (response.status === 403)
     throw Error("Access denied. Your role does not permit this action.");
-  const data = await response.json().catch(() => null);
   if (!response.ok)
     throw Object.assign(
       Error(
@@ -89,13 +98,38 @@ export async function login(email, password) {
   }
   sessionStorage.setItem("admin.access", token);
 }
-export async function logout() {
+async function revoke(token) {
   try {
-    await request("/auth/logout", "POST");
-  } finally {
-    clear();
+    const response = await fetch(base + "/auth/logout", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + token, Accept: "application/json" },
+      keepalive: true,
+      signal: AbortSignal.timeout(4000),
+    });
+    return response.ok || response.status === 401;
+  } catch {
+    return false;
   }
 }
+
+export async function logout() {
+  let confirmation;
+  try {
+    confirmation = revoke(session.token);
+  } finally {
+    clear();
+    for (const storage of [sessionStorage, localStorage]) {
+      for (const key of Object.keys(storage)) {
+        if (key.startsWith("admin.refund.")) storage.removeItem(key);
+      }
+    }
+  }
+  const { signal } = sessionRequests;
+  if (!(await confirmation) && !signal.aborted && !session.token)
+    session.notice =
+      "Signed out on this device. Server sign-out could not be confirmed.";
+}
+
 export const itemPath = (resource, id) =>
   "/admin/" + resource + "/" + encodeURIComponent(id);
 export function amount(value, currency) {

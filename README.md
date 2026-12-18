@@ -4,6 +4,8 @@ The store owner's independent Vue 3 / Vite application. Use Node 22 and run `npm
 
 Sign in with a backend-provisioned administrator. The application uses the storefront's login and logout endpoints, then reads roles and capabilities from /me. ROLE_ADMIN retains full access. Catalog, order and finance managers can sign in with their assigned permissions. Tokens stay in the current browser tab. Each privileged endpoint must independently enforce the role. An expired session removes the protected workspace. A forbidden action displays an access error. There is no default password or built-in production demo.
 
+Sign out closes the workspace immediately, cancels pending requests and clears credentials, permissions and refund retry keys from this tab. POST /auth/logout uses the outgoing bearer token with a four-second timeout. If revocation cannot be confirmed, the token may remain valid on the server until expiry. After signing back in, check the order ledger before retrying an interrupted refund.
+
 ## Operator workflows
 
 Use Overview to choose a reporting period. Each chart exposes the date or product, numerical value and currency beside its bar. In Categories and Products, search and filter records, choose Create new or Edit, then save. Product prices and fees are integer minor units of the supplied ISO currency. Use stock and publication controls to manage availability. Upload images, reorder previews and save the complete ordered selection. Delivery changes affect checkout quotes and leave historical orders intact.

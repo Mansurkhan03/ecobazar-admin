@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, onMounted, watch } from "vue";
+import { computed, nextTick, ref, onMounted, watch } from "vue";
 import { useRouter, useRoute } from "vue-router";
 import { visible, session, login, logout, identify, clear } from "./api";
 import { titles } from "./resources";
@@ -32,15 +32,11 @@ async function signIn() {
   }
 }
 async function signOut() {
-  busy.value = true;
-  try {
-    await logout();
-  } catch (e) {
-    error.value = e.message;
-  } finally {
-    busy.value = false;
-    menu.value = false;
-  }
+  logout();
+  email.value = password.value = error.value = "";
+  menu.value = false;
+  await nextTick();
+  router.replace({ name: "dashboard" });
 }
 onMounted(async () => {
   if (session.token) {
@@ -77,6 +73,7 @@ onMounted(async () => {
           autocomplete="current-password"
           v-model="password"
       /></label>
+      <p role="status" v-if="session.notice">{{ session.notice }}</p>
       <p role="alert" v-if="error">{{ error }}</p>
       <button :disabled="busy">Sign in</button>
     </form>
