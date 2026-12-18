@@ -41,3 +41,7 @@ Use Orders to enter shipment tracking and update it while shipped. Returns opens
 In Staff / Roles, search by exact registered email, verify the account holder independently and grant only the roles needed. Catalog covers products, variants, inventory and promotions. Orders covers fulfillment, returns and customer contacts. Finance covers order review, payments, refunds, promotions and audit history. Roles combine. Only super-admins can change roles, configure the shop or access the overview. Clearing all staff roles restores customer-only access. Changes invalidate existing sessions.
 
 Audit log supports actor email or ID, action, entity type and ID, and inclusive UTC dates. Expand Before → After to inspect each change. Sensitive fields are omitted or masked.
+
+## Retrying stock adjustments
+
+If the connection drops, use Retry adjustment in the same dialog. Admin reuses the original Idempotency-Key and displays the current stock after confirmation. Check Movement history before starting a new adjustment if the outcome is uncertain. Cancel closes the dialog without undoing a committed movement.

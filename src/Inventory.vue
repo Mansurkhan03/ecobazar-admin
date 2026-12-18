@@ -8,10 +8,14 @@ const tab = ref("low-stock"),
   page = ref(1),
   filters = ref({}),
   error = ref(""),
+  confirmation = ref(""),
   busy = ref(false);
-async function load(view = tab.value, n = 1) {
+async function load(view = tab.value, n = 1, adjustment) {
   if (busy.value) return;
   busy.value = true;
+  confirmation.value = adjustment
+    ? adjustment.sku + " · Current stock: " + adjustment.stockQuantity
+    : "";
   error.value = "";
   items.value = [];
   total.value = 0;
@@ -71,6 +75,7 @@ onMounted(() => load());
       /></label>
       <button :disabled="busy">Filter</button>
     </form>
+    <p role="status" v-if="confirmation">{{ confirmation }}</p>
     <p role="alert" v-if="error">{{ error }}</p>
     <p v-else-if="busy">Checking inventory…</p>
     <p v-else-if="!items.length">
@@ -118,7 +123,11 @@ onMounted(() => load());
               <template v-if="tab === 'low-stock'"
                 ><td class="loss">{{ row.stockQuantity }}</td>
                 <td>{{ row.lowStockThreshold }}</td>
-                <td><StockAdjustment :variant="row" @updated="load()" /></td
+                <td>
+                  <StockAdjustment
+                    :variant="row"
+                    @updated="load(tab, page, $event)"
+                  /></td
               ></template>
               <template v-else
                 ><td :class="row.quantityDelta < 0 ? 'loss' : 'gain'">

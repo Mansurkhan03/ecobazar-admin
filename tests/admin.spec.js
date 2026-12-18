@@ -156,6 +156,52 @@ test('inspect alerts and adjust a pack with a ledger reason',async({page})=>{
  await expect(page.locator('tbody')).toContainText('1 → 5')
 })
 
+test('a dropped stock response reuses the UUID until success, cancellation or a changed intent',async({page})=>{
+ const pack={id:9,sku:'APPLE-500',label:'500 g',productName:'Apple',stockQuantity:2,lowStockThreshold:20}
+ const keys=[],committed=new Set()
+ await setup(page,{
+   'GET /admin/inventory/low-stock':{items:[pack],total:1},
+   'POST /admin/variants/9/adjust-stock':route=>{
+     const req=route.request(),key=req.headers()['idempotency-key']
+     keys.push(key)
+     if(!committed.has(key)){
+       committed.add(key)
+       pack.stockQuantity+=req.postDataJSON().quantityDelta
+       return route.abort('connectionreset')
+     }
+     return route.fulfill({json:pack})
+   },
+ })
+ await page.getByRole('link',{name:/Ombor/}).click()
+ const open=async()=>{
+   await page.getByRole('button',{name:'Adjust stock'}).click()
+   await page.getByLabel('Quantity change').fill('4')
+   await page.getByLabel('Reason').selectOption('manual_restock')
+ }
+ const apply=async()=>{
+   await page.getByRole('button',{name:'Apply change'}).click()
+   await expect(page.getByRole('alert')).toContainText('unconfirmed')
+ }
+ await open()
+ await apply()
+ await page.getByRole('button',{name:'Retry adjustment'}).click()
+ await expect(page.getByText('APPLE-500 · Current stock: 6')).toBeVisible()
+ await expect(page.locator('td.loss')).toHaveText('6')
+ expect(keys[0]).toMatch(/^[0-9a-f-]{36}$/)
+ expect(keys).toEqual([keys[0],keys[0]])
+ await open()
+ await apply()
+ await page.getByRole('button',{name:'Cancel'}).click()
+ await open()
+ await apply()
+ await page.getByLabel('Quantity change').fill('1')
+ await apply()
+ await page.getByLabel('Reason').selectOption('inventory_count')
+ await apply()
+ expect(keys).toHaveLength(6)
+ expect(new Set(keys).size).toBe(5)
+})
+
 test('promo code management keeps usage read-only and converts UTC dates',async({page})=>{
  const items=[]
  await setup(page,{
