@@ -35,29 +35,103 @@ async function openList(page, resource, handler) {
   return visits;
 }
 
-test("deleting the last row of page two recovers all 20 remaining rows without a false empty state", async ({
+test("deleting category 21 replaces the page-two bookmark before loading all 20 remaining rows", async ({
+  page,
+}) => {
+  const records = categories.slice();
+  const hold = Promise.withResolvers();
+  const list = "categories?status=visible&search=Category";
+  const visits = await openList(page, list + "&page=2", async (query) => {
+    const offset = (Number(query.page) - 1) * Number(query.limit);
+    if (records.length === 20 && query.page === "1") await hold.promise;
+    return {
+      items: records.slice(offset, offset + Number(query.limit)),
+      total: records.length,
+    };
+  });
+  await page.route("**/api/admin/categories/21", async (route) => {
+    expect(route.request().method()).toBe("DELETE");
+    expect(records.pop().id).toBe(21);
+    await route.fulfill({ status: 204 });
+  });
+  await expect(page.getByText("Page 2 of 2 · 21 records")).toBeVisible();
+  await expect(rows(page)).toHaveCount(1);
+  await expect(rows(page)).toContainText("Category 21");
+  await expect(page.getByLabel("Rows per page")).toHaveValue("20");
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Delete" }).click();
+  try {
+    await expect.poll(() => visits.length).toBeGreaterThan(1);
+    expect(visits.map((q) => q.page)).toEqual(["2", "1"]);
+    await expect(page).toHaveURL("/#/" + list);
+    await expect(page.getByText("Loading…")).toBeVisible();
+    await expect(page.getByText(empty)).toHaveCount(0);
+  } finally {
+    hold.resolve();
+  }
+  await expect(page.getByText("Page 1 of 1 · 20 records")).toBeVisible();
+  await expect(rows(page)).toHaveCount(20);
+  await expect(rows(page).locator("td:first-child")).toHaveText(
+    records.map((r) => r.name),
+  );
+  await expect(next(page)).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Previous" })).toBeDisabled();
+  await page.reload();
+  await expect(rows(page)).toHaveCount(20);
+  await expect(page).toHaveURL("/#/" + list);
+  expect(visits.map((q) => q.page)).toEqual(["2", "1", "1"]);
+  for (const query of visits)
+    expect(query).toMatchObject({
+      limit: "20",
+      q: "Category",
+      status: "visible",
+    });
+});
+
+test("deleting one of two rows keeps page two and its non-default page size", async ({
+  page,
+}) => {
+  const visits = await openList(page, "categories?page=2&limit=25", (_, n) => ({
+    total: n === 1 ? 27 : 26,
+    items: n === 1 ? categories.slice(0, 2) : categories.slice(0, 1),
+  }));
+  await expect(rows(page)).toHaveCount(2);
+  page.once("dialog", (d) => d.accept());
+  await rows(page).last().getByRole("button", { name: "Delete" }).click();
+  await expect(page.getByText("Page 2 of 2 · 26 records")).toBeVisible();
+  await expect(page).toHaveURL("/#/categories?page=2&limit=25");
+  await expect(rows(page)).toHaveCount(1);
+  expect(visits.map((q) => q.page)).toEqual(["2", "2"]);
+});
+
+test("concurrent deletion shrinks the list further and triggers only one corrective fetch", async ({
   page,
 }) => {
   const hold = Promise.withResolvers();
+  const records = [
+    ...categories,
+    { ...categories[0], id: 22, name: "Category 22" },
+  ];
   const visits = await openList(page, "categories", async (query, n) => {
     if (n === 4) await hold.promise;
-    const total = n <= 2 ? 21 : 20;
+    const total = n <= 2 ? 22 : 20;
     return {
       total,
-      items: categories.slice(
+      items: records.slice(
         (query.page - 1) * 20,
         Math.min(query.page * 20, total),
       ),
     };
   });
   await next(page).click();
-  await expect(rows(page)).toHaveCount(1);
+  await expect(rows(page)).toHaveCount(2);
   page.once("dialog", (d) => d.accept());
-  await page.getByRole("button", { name: "Delete" }).click();
+  await rows(page).last().getByRole("button", { name: "Delete" }).click();
   try {
     await expect
       .poll(() => visits.map((q) => q.page))
       .toEqual(["1", "2", "2", "1"]);
+    await expect(page).toHaveURL("/#/categories");
     await expect(page.getByText("Loading…")).toBeVisible();
     await expect(page.getByText(empty)).toHaveCount(0);
   } finally {

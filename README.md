@@ -14,7 +14,7 @@ Legacy list URLs with `?id=42` redirect to the corresponding detail path. Applie
 
 ## Pagination
 
-Records, directories and inventory movements use one-based pages. Search, filter, section and page size changes start at page 1. Default page sizes are 20 records, 25 directory entries and 50 movements. The API returns the matching total before slicing. If a page disappears, Admin requests the last valid page once with the same filters. Only a zero total displays the empty state. A second inconsistent response shows a retryable error.
+Records, directories and inventory movements use one-based pages. Search, filter, section and page size changes start at page 1. Default page sizes are 20 records, 25 directory entries and 50 movements. The API returns the matching total before slicing. After a successful deletion, Admin uses the previous matching count minus one to choose the nearest valid page. If the server reports that the page has disappeared, Admin corrects the URL and retries once with the same filters and page size. Page 1 uses the list URL without a page parameter. Only a zero total displays the empty state. A second inconsistent response shows a retryable error.
 
 ## Operator workflows
 

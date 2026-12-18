@@ -27,7 +27,7 @@ const record = ref(null),
 const isOrder = resource === "orders" || resource === "returns";
 const collection = "/admin/" + resource,
   states = filters[resource];
-const { result, loadPage, restoreList } = usePagination(
+const { result, loadPage, restoreList, reloadAfterDelete } = usePagination(
   collection,
   () => ({ q: q.value, status: status.value }),
   20,
@@ -79,7 +79,7 @@ async function remove(r) {
       return;
     }
     notice.value = "Record deleted.";
-    await loadPage();
+    await reloadAfterDelete();
   });
 }
 async function recordRefund(body, requestKey) {
