@@ -45,3 +45,7 @@ Audit log supports actor email or ID, action, entity type and ID, and inclusive 
 ## Retrying stock adjustments
 
 If the connection drops, use Retry adjustment in the same dialog. Admin reuses the original Idempotency-Key and displays the current stock after confirmation. Check Movement history before starting a new adjustment if the outcome is uncertain. Cancel closes the dialog without undoing a committed movement.
+
+## Retrying refunds
+
+If confirmation is interrupted, use Retry refund to check the same payment. Review the order ledger before cancelling an uncertain attempt. Cancel clears the draft and does not reverse a committed payment. A pending or completed refund reserves its linked return. Give separate order-only payments with identical amounts and reasons distinct settlement references.

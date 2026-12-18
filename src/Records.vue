@@ -83,9 +83,25 @@ async function remove(r) {
     await fetchList();
   });
 }
-async function saveAfterSale(path, method, body, requestKey) {
+async function recordRefund(body, requestKey) {
+  if (busy.value) throw Error("Order update in progress.");
+  busy.value = true;
+  error.value = notice.value = "";
+  try {
+    const refund = await request(
+      itemPath("orders", record.value.id) + "/refunds",
+      "POST",
+      body,
+      requestKey,
+    );
+    if (!refund?.id) throw Error("Missing refund confirmation.");
+  } finally {
+    busy.value = false;
+  }
+}
+async function saveAfterSale(path, method, body) {
   await run(async () => {
-    await request(path, method, body, requestKey);
+    await request(path, method, body);
     record.value = await request(itemPath("orders", record.value.id));
     key.value++;
     notice.value = "Order updated.";
@@ -216,6 +232,8 @@ onMounted(() =>
         :key="key"
         :order="record"
         :busy="busy"
+        :record-refund="recordRefund"
+        @refresh="detail(record)"
         @save="saveAfterSale"
       />
       <div class="actions" v-if="can('fulfillment')">

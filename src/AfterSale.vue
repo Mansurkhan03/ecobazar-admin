@@ -1,8 +1,12 @@
 <script setup>
-import { computed, reactive, ref } from "vue";
-import { amount, can } from "./api";
-const props = defineProps({ order: Object, busy: Boolean });
-const emit = defineEmits(["save"]);
+import { computed, reactive, ref, watch } from "vue";
+import { amount, can, session } from "./api";
+const props = defineProps({
+  order: Object,
+  busy: Boolean,
+  recordRefund: Function,
+});
+const emit = defineEmits(["save", "refresh"]);
 const inspections = reactive(
   props.order.returns.map((entry) => ({
     ...entry,
@@ -11,17 +15,65 @@ const inspections = reactive(
   })),
 );
 const references = reactive({});
-const linked = computed(() => props.order.returns.filter((r) => r.receivedAt));
+const linked = computed(() =>
+  props.order.returns.filter(
+    (entry) =>
+      entry.receivedAt &&
+      !props.order.refunds.some(
+        (refund) => refund.returnId === entry.id && refund.status !== "failed",
+      ),
+  ),
+);
 const payme = props.order.payment === "payme";
-const draft = reactive({
-  amount: null,
-  returnId: "",
-  reason: "",
-  provider: payme ? "payme" : "cod",
-  status: "pending",
-  providerRefundId: "",
+function emptyRefund() {
+  return {
+    amount: null,
+    returnId: "",
+    reason: "",
+    provider: payme ? "payme" : "cod",
+    status: "pending",
+    providerRefundId: "",
+  };
+}
+const draft = reactive(emptyRefund());
+const attempt = "admin.refund." + session.user.id + "." + props.order.id;
+const savedKey = sessionStorage.getItem(attempt);
+let requestKey = savedKey;
+const isSubmitting = ref(false);
+const confirmed = ref(false);
+const retry = ref(!!savedKey);
+const conflict = ref(false);
+const refundError = ref("");
+const intent = computed(() =>
+  JSON.stringify([
+    draft.amount,
+    draft.provider,
+    draft.returnId,
+    draft.reason.trim(),
+  ]),
+);
+let submittedIntent;
+function resetAttempt() {
+  sessionStorage.removeItem(attempt);
+  requestKey = submittedIntent = undefined;
+  retry.value = conflict.value = false;
+  refundError.value = "";
+}
+watch(intent, (current) => {
+  if (
+    submittedIntent &&
+    submittedIntent !== current &&
+    !isSubmitting.value &&
+    !conflict.value
+  )
+    resetAttempt();
 });
-const lastRequest = ref(null);
+function cancelRefund() {
+  const refresh = retry.value || conflict.value;
+  resetAttempt();
+  Object.assign(draft, emptyRefund());
+  if (refresh) emit("refresh");
+}
 function transition(entry, step) {
   const body = {
     transition: step,
@@ -37,25 +89,39 @@ function transition(entry, step) {
   }
   emit("save", "/admin/returns/" + entry.id + "/transitions", "POST", body);
 }
-function record() {
+async function record() {
+  if (props.busy || isSubmitting.value || confirmed.value || conflict.value)
+    return;
   if (!confirm("Record this refund? The store will not transfer funds."))
     return;
-  const body = {
-    ...draft,
-    currency: props.order.currency,
-    returnId: draft.returnId || undefined,
-    providerRefundId: draft.providerRefundId.trim() || undefined,
-  };
-  const fingerprint = JSON.stringify(body);
-  if (lastRequest.value?.fingerprint !== fingerprint)
-    lastRequest.value = { fingerprint, key: crypto.randomUUID() };
-  emit(
-    "save",
-    "/admin/orders/" + props.order.id + "/refunds",
-    "POST",
-    body,
-    lastRequest.value.key,
-  );
+  isSubmitting.value = true;
+  refundError.value = "";
+  try {
+    requestKey ??= crypto.randomUUID();
+    submittedIntent = intent.value;
+    sessionStorage.setItem(attempt, requestKey);
+    await props.recordRefund(
+      {
+        ...draft,
+        currency: props.order.currency,
+        reason: draft.reason.trim(),
+        returnId: draft.returnId || undefined,
+        providerRefundId: draft.providerRefundId.trim() || undefined,
+      },
+      requestKey,
+    );
+    confirmed.value = true;
+    resetAttempt();
+    emit("refresh");
+  } catch (error) {
+    conflict.value = error.status === 409;
+    retry.value = !error.status || error.status >= 500 || error.status === 408;
+    refundError.value = retry.value
+      ? "Refund unconfirmed. Retry with the same details to check the original result."
+      : error.message;
+  } finally {
+    isSubmitting.value = false;
+  }
 }
 function resolve(entry, status) {
   if (!confirm("Mark refund #" + entry.id + " " + status + "?")) return;
@@ -198,55 +264,92 @@ function resolve(entry, status) {
           </div>
         </form>
       </article>
-      <form v-if="order.remainingRefundable > 0" @submit.prevent="record">
+      <p role="status" v-if="confirmed">
+        Refund recorded. Refresh the order to see the latest balance.
+      </p>
+      <form
+        v-else-if="order.remainingRefundable > 0 || retry"
+        @submit.prevent="record"
+      >
         <h4>Record a refund</h4>
         <p>
           Record external payments here. No funds are transferred by this form.
         </p>
-        <label
-          >Amount ({{
-            order.currency === "UZS" ? "tiyin" : "minor units"
-          }})<input
-            type="number"
-            required
-            min="1"
-            :max="order.remainingRefundable"
-            v-model.number="draft.amount"
-        /></label>
-        <label
-          >Method<select v-model="draft.provider">
-            <option v-if="payme" value="payme">Payme</option>
-            <template v-else
-              ><option value="cod">Cash</option>
-              <option value="manual">Manual transfer</option></template
+        <p v-if="retry && !refundError" role="status">
+          A previous refund is unconfirmed. Check the ledger before re-entering
+          the original details or cancelling.
+        </p>
+        <fieldset :disabled="busy || isSubmitting || conflict">
+          <legend>Refund details</legend>
+          <label
+            >Amount ({{
+              order.currency === "UZS" ? "tiyin" : "minor units"
+            }})<input
+              type="number"
+              required
+              min="1"
+              :max="order.remainingRefundable"
+              v-model.number="draft.amount"
+          /></label>
+          <label
+            >Method<select v-model="draft.provider">
+              <option v-if="payme" value="payme">Payme</option>
+              <template v-else
+                ><option value="cod">Cash</option>
+                <option value="manual">Manual transfer</option></template
+              >
+            </select></label
+          >
+          <label
+            >Refund status<select
+              :disabled="retry && !!submittedIntent"
+              v-model="draft.status"
             >
-          </select></label
-        >
-        <label
-          >Refund status<select v-model="draft.status">
-            <option value="pending">Pending</option>
-            <option value="completed">Completed</option>
-            <option value="failed">Failed</option>
-          </select></label
-        >
-        <label v-if="linked.length"
-          >Linked return<select v-model="draft.returnId">
-            <option value="">Order only</option>
-            <option v-for="r in linked" :key="r.id" :value="r.id">
-              Return #{{ r.id }}
-            </option>
-          </select></label
-        >
-        <label
-          >Refund reason<input required maxlength="1000" v-model="draft.reason"
-        /></label>
-        <label
-          >Provider refund reference<input
-            maxlength="255"
-            :required="payme && draft.status === 'completed'"
-            v-model="draft.providerRefundId"
-        /></label>
-        <button :disabled="busy">Record refund</button>
+              <option value="pending">Pending</option>
+              <option value="completed">Completed</option>
+              <option value="failed">Failed</option>
+            </select></label
+          >
+          <label v-if="linked.length"
+            >Linked return<select v-model="draft.returnId">
+              <option value="">Order only</option>
+              <option v-for="r in linked" :key="r.id" :value="r.id">
+                Return #{{ r.id }}
+              </option>
+            </select></label
+          >
+          <label
+            >Refund reason<input
+              required
+              maxlength="1000"
+              v-model="draft.reason"
+          /></label>
+          <label
+            >Provider refund reference<input
+              maxlength="255"
+              :required="payme && draft.status === 'completed'"
+              :disabled="retry && !!submittedIntent"
+              v-model="draft.providerRefundId"
+          /></label>
+        </fieldset>
+        <p role="alert" v-if="refundError">{{ refundError }}</p>
+        <div class="actions">
+          <button
+            v-if="!conflict && order.remainingRefundable > 0"
+            :disabled="busy || isSubmitting"
+          >
+            {{ retry ? "Retry refund" : "Record refund" }}
+          </button>
+          <button
+            v-if="draft.amount || draft.reason || retry || conflict"
+            class="secondary"
+            type="button"
+            :disabled="busy || isSubmitting"
+            @click="cancelRefund"
+          >
+            {{ conflict ? "Review order" : "Cancel refund" }}
+          </button>
+        </div>
       </form>
     </template>
   </section>
@@ -263,7 +366,18 @@ article,
   border-radius: 12px;
   margin: 1rem 0;
 }
-form {
+fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+legend {
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+form,
+fieldset {
   display: grid;
   gap: 0.8rem;
 }

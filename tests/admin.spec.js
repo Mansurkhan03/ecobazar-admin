@@ -139,6 +139,96 @@ test('inspect a return from the queue and record a linked cash refund',async({pa
  await expect(page.getByLabel(/Amount/)).toHaveAttribute('max','100')
 })
 
+test('double click and retry the same cash refund after losing a committed response',async({page})=>{
+ const order={id:6,number:'EC-6',status:'delivered',items:[],payment:'cash',returns:[{id:4,receivedAt:1,status:'received',items:[]}],refunds:[],currency:'UZS',total:500,deliveryFee:0,paid:500,refunded:0,pendingRefund:0,remainingRefundable:500,allowedTransitions:[]}
+ const attempts=[]
+ let release
+ const dropped=new Promise(resolve=>{release=resolve})
+ await setup(page,{
+   'GET /admin/orders':{items:[order],total:1},
+   'GET /admin/orders/6':route=>route.fulfill({json:order}),
+   'POST /admin/orders/6/refunds':async route=>{
+     const req=route.request()
+     attempts.push({key:req.headers()['idempotency-key'],body:req.postDataJSON()})
+     if(attempts.length===1){
+       order.refunds.push({...attempts[0].body,id:15,createdBy:3,createdAt:1700000020})
+       order.pendingRefund=100
+       order.remainingRefundable=400
+       await dropped
+       return route.abort('connectionreset')
+     }
+     expect(attempts[1]).toEqual(attempts[0])
+     return route.fulfill({status:200,json:order.refunds[0]})
+   }
+ })
+ page.on('dialog',dialog=>dialog.accept())
+ await page.getByRole('link',{name:'Orders',exact:true}).click()
+ await page.getByRole('button',{name:'View'}).click()
+ await page.getByLabel('Amount (tiyin)').fill('100')
+ await page.getByLabel('Linked return').selectOption('4')
+ await page.getByLabel('Refund reason').fill('One extra')
+ const submit=page.getByRole('button',{name:'Record refund'})
+ await submit.dblclick()
+ await expect(submit).toBeDisabled()
+ await expect(page.getByLabel('Amount (tiyin)')).toBeDisabled()
+ await expect.poll(()=>attempts.length).toBe(1)
+ release()
+ await expect(page.getByRole('alert')).toContainText('Refund unconfirmed')
+ await page.getByRole('button',{name:'Retry refund'}).click()
+ await expect(page.getByText(/Refund #15 · pending/)).toHaveCount(1)
+ await expect(page.getByLabel('Amount (tiyin)')).toHaveAttribute('max','400')
+ await expect(page.getByLabel('Linked return')).toHaveCount(0)
+ expect(attempts[0].key).toMatch(/^[0-9a-f-]{36}$/)
+ expect(attempts).toHaveLength(2)
+ expect(order.refunds).toHaveLength(1)
+})
+
+test('manual refund keeps its key through reload and rotates on edit or cancellation',async({page})=>{
+ const order={id:8,number:'EC-8',status:'delivered',items:[],payment:'cash',returns:[],refunds:[],currency:'UZS',total:500,deliveryFee:0,paid:500,refunded:0,pendingRefund:0,remainingRefundable:500,allowedTransitions:[]}
+ const keys=[]
+ await setup(page,{
+   'GET /admin/orders':{items:[order],total:1},
+   'GET /admin/orders/8':order,
+   'POST /admin/orders/8/refunds':r=>{
+     keys.push(r.request().headers()['idempotency-key'])
+     if(keys.length===4) return r.fulfill({status:409,json:{detail:'Refund exceeds the remaining paid balance.'}})
+     return r.abort('timedout')
+   }
+ })
+ page.on('dialog',d=>d.accept())
+ const open=async()=>{
+   await page.getByRole('link',{name:'Orders',exact:true}).click()
+   await page.getByRole('button',{name:'View'}).click()
+ }
+ const fill=async()=>{
+   await page.getByLabel('Amount (tiyin)').fill('100')
+   await page.getByRole('combobox',{name:/Method/}).selectOption('manual')
+   await page.getByLabel('Refund reason').fill('Manual transfer')
+ }
+ const send=async(name='Record refund')=>{
+   await page.getByRole('button',{name,exact:true}).click()
+   await expect(page.getByRole('alert')).toBeVisible()
+ }
+ await open()
+ await fill()
+ await send()
+ await page.reload()
+ await open()
+ await fill()
+ await send('Retry refund')
+ expect(keys[1]).toBe(keys[0])
+ await page.getByLabel('Amount (tiyin)').fill('120')
+ await send()
+ await page.getByRole('button',{name:'Cancel refund'}).click()
+ await fill()
+ await send()
+ await expect(page.getByRole('alert')).toContainText('remaining paid balance')
+ await page.getByRole('button',{name:'Review order'}).click()
+ await expect(page.getByRole('alert')).toHaveCount(0)
+ expect(keys).toHaveLength(4)
+ expect(new Set(keys).size).toBe(3)
+})
+
 test('inspect alerts and adjust a pack with a ledger reason',async({page})=>{
  const pack={id:9,sku:'APPLE-500',label:'500 g',productName:'Apple',stockQuantity:1,lowStockThreshold:2}
  await setup(page,{
