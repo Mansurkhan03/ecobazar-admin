@@ -1,4 +1,6 @@
 <script setup>
+import { usePagination } from "./pagination";
+import PageControls from "./PageControls.vue";
 import { ref, onMounted } from "vue";
 import { can, request, itemPath, amount } from "./api";
 import { schemas, filters } from "./resources";
@@ -7,19 +9,21 @@ import ShipmentEditor from "./ShipmentEditor.vue";
 import AfterSale from "./AfterSale.vue";
 import PaymentHistory from "./PaymentHistory.vue";
 const { resource } = defineProps({ resource: String });
-const list = ref([]),
-  record = ref(null),
+const record = ref(null),
   busy = ref(false),
   error = ref(""),
   notice = ref(""),
   q = ref(""),
   status = ref(""),
-  page = ref(1),
-  total = ref(0),
   key = ref(0);
 const isOrder = resource === "orders" || resource === "returns";
 const collection = "/admin/" + resource,
   states = filters[resource];
+const { result, loadPage } = usePagination(
+  collection,
+  () => ({ q: q.value, status: status.value }),
+  20,
+);
 async function run(fn) {
   if (busy.value) return;
   busy.value = true;
@@ -32,25 +36,17 @@ async function run(fn) {
     busy.value = false;
   }
 }
-async function fetchList() {
+async function fetchList(page, limit) {
   record.value = null;
   if (resource === "settings") {
     record.value = await request(collection);
     key.value++;
     return;
   }
-  const result = await request(
-    collection +
-      "?" +
-      new URLSearchParams({
-        q: q.value,
-        status: status.value,
-        page: page.value,
-        limit: 20,
-      }),
-  );
-  list.value = result.items;
-  total.value = result.total;
+  await loadPage(page, limit);
+}
+function changePage(page, limit) {
+  return run(() => fetchList(page, limit));
 }
 function reload() {
   return run(fetchList);
@@ -72,8 +68,7 @@ async function saved() {
   await reload();
 }
 function search() {
-  page.value = 1;
-  reload();
+  changePage(1);
 }
 async function remove(r) {
   if (!confirm("Delete " + label(r) + "?")) return;
@@ -295,7 +290,7 @@ onMounted(() =>
         Create new
       </button>
     </form>
-    <div class="card tablewrap" v-if="list.length">
+    <div class="card tablewrap" v-if="!busy && !error && result?.items.length">
       <table>
         <thead>
           <tr>
@@ -307,7 +302,7 @@ onMounted(() =>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="r in list" :key="r.id">
+          <tr v-for="r in result.items" :key="r.id">
             <td>
               {{ label(r) }}
               <span v-if="resource === 'returns'">· Return #{{ r.id }}</span>
@@ -341,26 +336,9 @@ onMounted(() =>
         </tbody>
       </table>
     </div>
-    <p v-else-if="!busy && !error" class="card">No matching records.</p>
-    <div class="pager" v-if="total > 20">
-      <button
-        :disabled="busy || page <= 1"
-        @click="
-          page--;
-          reload();
-        "
-      >
-        Previous</button
-      >Page {{ page }} of {{ Math.ceil(total / 20)
-      }}<button
-        :disabled="busy || page * 20 >= total"
-        @click="
-          page++;
-          reload();
-        "
-      >
-        Next
-      </button>
-    </div></template
-  >
+    <PageControls
+      v-if="result && !busy && !error"
+      :result="result"
+      @change="changePage"
+  /></template>
 </template>

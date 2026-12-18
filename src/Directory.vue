@@ -1,4 +1,6 @@
 <script setup>
+import { usePagination } from "./pagination";
+import PageControls from "./PageControls.vue";
 import { ref, onMounted } from "vue";
 import { request, session, clear } from "./api";
 const { resource } = defineProps({ resource: String });
@@ -11,32 +13,28 @@ const roles = {
   ROLE_ADMIN: "Super-admin",
 };
 const filters = ref({}),
-  result = ref(null),
   busy = ref(false),
   error = ref(""),
   message = ref("");
-const active = ref({}),
-  limit = 25;
-async function load(page = 1) {
+const { result, loadPage } = usePagination(
+  "/admin/" + resource,
+  () => filters.value,
+  25,
+);
+async function load(page = 1, limit) {
   busy.value = true;
   error.value = "";
   message.value = "";
   try {
-    const query = new URLSearchParams({ ...active.value, page, limit });
-    const data = await request("/admin/" + resource + "?" + query);
+    await loadPage(page, limit);
     if (staff)
-      for (const row of data.items)
+      for (const row of result.value.items)
         row.roles = row.roles.filter((key) => Object.hasOwn(roles, key));
-    result.value = data;
   } catch (e) {
     error.value = e.message;
   } finally {
     busy.value = false;
   }
-}
-function search() {
-  active.value = { ...filters.value };
-  load();
 }
 async function save(row) {
   if (
@@ -71,7 +69,7 @@ onMounted(() => load());
 </script>
 <template>
   <section class="card">
-    <form v-if="audit || staff" @submit.prevent="search">
+    <form v-if="audit || staff" @submit.prevent="load()">
       <template v-if="audit">
         <label
           v-for="(label, key) in {
@@ -101,7 +99,7 @@ onMounted(() => load());
         :disabled="busy"
         @click="
           filters = {};
-          search();
+          load();
         "
       >
         Reset
@@ -111,11 +109,14 @@ onMounted(() => load());
       Search an existing account to grant its first role. Saving a role change
       signs that account out.
     </p>
-    <p role="alert" v-if="error">{{ error }}</p>
+    <p role="alert" v-if="error">
+      {{ error }}
+      <button class="secondary" :disabled="busy" @click="load()">Reload</button>
+    </p>
     <p role="status" v-if="message">{{ message }}</p>
-    <template v-if="result">
-      <p v-if="!result.items.length">No matching records.</p>
-      <div v-else class="scroll">
+    <p v-if="busy" role="status">Loading…</p>
+    <template v-else-if="result && !error">
+      <div v-if="result.items.length" class="scroll">
         <table>
           <thead>
             <tr v-if="audit">
@@ -199,21 +200,7 @@ onMounted(() => load());
           </tbody>
         </table>
       </div>
-      <div class="actions">
-        <button
-          :disabled="busy || result.page <= 1"
-          @click="load(result.page - 1)"
-        >
-          Previous
-        </button>
-        Page {{ result.page }} · {{ result.total }} records
-        <button
-          :disabled="busy || result.page * limit >= result.total"
-          @click="load(result.page + 1)"
-        >
-          Next
-        </button>
-      </div>
+      <PageControls :result="result" @change="load" />
     </template>
   </section>
 </template>

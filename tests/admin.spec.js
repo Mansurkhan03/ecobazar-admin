@@ -277,7 +277,7 @@ test('manual refund keeps its key through reload and rotates on edit or cancella
 test('inspect alerts and adjust a pack with a ledger reason',async({page})=>{
  const pack={id:9,sku:'APPLE-500',label:'500 g',productName:'Apple',stockQuantity:1,lowStockThreshold:2}
  await setup(page,{
- 'GET /admin/inventory/low-stock':r=>r.fulfill({json:{items:pack.stockQuantity<=2?[pack]:[],total:1}}),
+ 'GET /admin/inventory/low-stock':r=>r.fulfill({json:{items:pack.stockQuantity<=2?[pack]:[],total:pack.stockQuantity<=2?1:0}}),
  'POST /admin/variants/9/adjust-stock':r=>{expect(r.request().postDataJSON()).toEqual({quantityDelta:4,reason:'manual_restock'});pack.stockQuantity=5;return r.fulfill({json:pack})},
  'GET /admin/inventory/movements':{items:[{...pack,quantityDelta:4,stockBefore:1,stockAfter:5,reason:'manual_restock'}],total:1}
  })

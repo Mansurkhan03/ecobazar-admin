@@ -1,33 +1,34 @@
 <script setup>
-import { ref, onMounted } from "vue";
+import { usePagination } from "./pagination";
+import PageControls from "./PageControls.vue";
+import { computed, ref, onMounted } from "vue";
 import { can, request } from "./api";
 import StockAdjustment from "./StockAdjustment.vue";
 const tab = ref("low-stock"),
-  items = ref([]),
-  total = ref(0),
-  page = ref(1),
+  lowStock = ref(null),
   filters = ref({}),
   error = ref(""),
   confirmation = ref(""),
   busy = ref(false);
-async function load(view = tab.value, n = 1, adjustment) {
+const { result, loadPage } = usePagination(
+  "/admin/inventory/movements",
+  () => filters.value,
+  50,
+);
+const list = computed(() =>
+  tab.value === "movements" ? result.value : lowStock.value,
+);
+async function load(view = tab.value, page = 1, limit, adjustment) {
   if (busy.value) return;
   busy.value = true;
   confirmation.value = adjustment
     ? adjustment.sku + " · Current stock: " + adjustment.stockQuantity
     : "";
   error.value = "";
-  items.value = [];
-  total.value = 0;
   tab.value = view;
-  page.value = n;
   try {
-    const query = new URLSearchParams({ ...filters.value, page: n });
-    const result = await request(
-      "/admin/inventory/" + view + (view === "movements" ? "?" + query : ""),
-    );
-    items.value = result.items;
-    total.value = result.total;
+    if (view === "movements") await loadPage(page, limit);
+    else lowStock.value = await request("/admin/inventory/low-stock");
   } catch (e) {
     error.value = e.message;
   } finally {
@@ -76,18 +77,16 @@ onMounted(() => load());
       <button :disabled="busy">Filter</button>
     </form>
     <p role="status" v-if="confirmation">{{ confirmation }}</p>
-    <p role="alert" v-if="error">{{ error }}</p>
-    <p v-else-if="busy">Checking inventory…</p>
-    <p v-else-if="!items.length">
-      {{
-        tab === "low-stock"
-          ? "No low-stock variants."
-          : "No matching movements."
-      }}
+    <p role="alert" v-if="error">
+      {{ error }} <button class="secondary" @click="load()">Reload</button>
     </p>
-    <template v-else>
+    <p v-else-if="busy" role="status">Checking inventory…</p>
+    <p v-else-if="tab === 'low-stock' && list?.total === 0">
+      No low-stock variants.
+    </p>
+    <template v-else-if="list?.items.length">
       <p role="status">
-        {{ total }}
+        {{ list.total }}
         {{ tab === "low-stock" ? "variants need attention" : "movements" }}
       </p>
       <div class="scroll">
@@ -112,7 +111,7 @@ onMounted(() => load());
             </tr>
           </thead>
           <tbody>
-            <tr v-for="row in items" :key="row.id">
+            <tr v-for="row in list.items" :key="row.id">
               <td>{{ row.sku }}</td>
               <td>
                 <RouterLink :to="'/products?id=' + row.productId">{{
@@ -126,7 +125,7 @@ onMounted(() => load());
                 <td>
                   <StockAdjustment
                     :variant="row"
-                    @updated="load(tab, page, $event)"
+                    @updated="load(tab, 1, undefined, $event)"
                   /></td
               ></template>
               <template v-else
@@ -158,15 +157,12 @@ onMounted(() => load());
           </tbody>
         </table>
       </div>
-      <div v-if="tab === 'movements' && total > 50" class="actions">
-        <button :disabled="page === 1" @click="load(tab, page - 1)">
-          Previous</button
-        >{{ page
-        }}<button :disabled="page * 50 >= total" @click="load(tab, page + 1)">
-          Next
-        </button>
-      </div>
     </template>
+    <PageControls
+      v-if="tab === 'movements' && result && !busy && !error"
+      :result="result"
+      @change="(page, limit) => load(tab, page, limit)"
+    />
   </section>
 </template>
 <style scoped>
