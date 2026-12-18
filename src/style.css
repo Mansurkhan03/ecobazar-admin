@@ -149,6 +149,14 @@ textarea:focus-visible {
   background: #315c43;
   color: white;
 }
+.shell main,
+.shell header strong {
+  min-width: 0;
+  max-width: 100%;
+}
+.shell header strong {
+  overflow-wrap: anywhere;
+}
 .shell header {
   display: flex;
   align-items: center;

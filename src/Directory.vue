@@ -68,8 +68,12 @@ async function save(row) {
 onMounted(() => load());
 </script>
 <template>
-  <section class="card">
-    <form v-if="audit || staff" @submit.prevent="load()">
+  <section class="card directory">
+    <form
+      v-if="audit || staff"
+      :class="{ 'audit-filters': audit }"
+      @submit.prevent="load()"
+    >
       <template v-if="audit">
         <label
           v-for="(label, key) in {
@@ -117,7 +121,7 @@ onMounted(() => load());
     <p v-if="busy" role="status">Loading…</p>
     <template v-else-if="result && !error">
       <div v-if="result.items.length" class="scroll">
-        <table>
+        <table :class="{ audit }">
           <thead>
             <tr v-if="audit">
               <th>Time (UTC)</th>
@@ -136,7 +140,7 @@ onMounted(() => load());
           <tbody>
             <tr v-for="row in result.items" :key="row.id">
               <template v-if="audit">
-                <td>
+                <td data-label="Time (UTC)">
                   {{
                     new Date(row.createdAt * 1000)
                       .toISOString()
@@ -144,7 +148,7 @@ onMounted(() => load());
                       .slice(0, 19)
                   }}
                 </td>
-                <td>
+                <td data-label="Actor">
                   {{ row.actor.email
                   }}<small>{{
                     row.actor.roles
@@ -153,10 +157,12 @@ onMounted(() => load());
                       .join(", ")
                   }}</small>
                 </td>
-                <td>
+                <td data-label="Action">
                   <span class="pill">{{ row.action }}</span>
                 </td>
-                <td>{{ row.entityType }} #{{ row.entityId }}</td>
+                <td data-label="Entity">
+                  {{ row.entityType }} #{{ row.entityId }}
+                </td>
                 <td>
                   <details>
                     <summary>Before → After</summary>
@@ -171,10 +177,10 @@ onMounted(() => load());
                 </td>
               </template>
               <template v-else>
-                <td>#{{ row.id }} {{ row.name }}</td>
-                <td>{{ row.email }}</td>
+                <td data-label="Account">#{{ row.id }} {{ row.name }}</td>
+                <td data-label="Email">{{ row.email }}</td>
                 <template v-if="staff"
-                  ><td>
+                  ><td data-label="Roles">
                     <div class="choices">
                       <label v-for="(label, key) in roles" :key="key">
                         <input
@@ -205,6 +211,30 @@ onMounted(() => load());
   </section>
 </template>
 <style scoped>
+.directory {
+  container-type: inline-size;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.audit {
+  table-layout: fixed;
+}
+.audit th:first-child,
+.audit th:nth-child(4) {
+  width: 14%;
+}
+td {
+  vertical-align: top;
+}
+.pill {
+  max-width: 100%;
+}
 form,
 .choices {
   display: flex;
@@ -213,10 +243,24 @@ form,
   gap: 12px;
   margin-bottom: 18px;
 }
+.audit-filters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@container (min-width: 720px) {
+  .audit-filters {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
 form label {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 5px;
   flex: 1 1 155px;
+  min-width: 0;
+}
+form input {
+  width: 100%;
   min-width: 0;
 }
 .choices label {
@@ -230,11 +274,57 @@ small {
 summary {
   cursor: pointer;
   color: #126535;
-  white-space: nowrap;
 }
 pre {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  min-width: 190px;
+  max-width: 100%;
+  overflow-x: auto;
+  word-break: break-word;
+}
+@container (max-width: 680px) {
+  table,
+  tbody,
+  tr,
+  td {
+    display: block;
+  }
+  thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+  tr {
+    padding: 12px 0;
+    border-top: 1px solid #dce5da;
+  }
+  td {
+    padding: 5px 0;
+    border: 0;
+  }
+  td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 13px;
+    color: #617167;
+  }
+  .choices {
+    margin-bottom: 0;
+  }
+  summary {
+    padding: 11px 0;
+    font-weight: 600;
+  }
+}
+@container (max-width: 480px) {
+  form label {
+    flex-basis: 100%;
+    grid-column: 1 / -1;
+  }
+  form button {
+    flex: 1;
+  }
 }
 </style>
