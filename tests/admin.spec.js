@@ -2,7 +2,7 @@ import {test,expect} from '@playwright/test'
 async function setup(page,handlers={},admin=true){
  const defaults={
  'POST /auth/login':{token:'session'},'GET /me':{name:'Owner',roles:admin?['ROLE_ADMIN']:['ROLE_USER']},
- 'GET /admin/analytics':{timezone:'UTC',currency:'USD',revenue:1250,orders:2,units:3,series:[{date:'2026-11-01',revenue:1250,orders:2}],products:[{id:'a',name:'Apples',units:3}]},'POST /auth/logout':{}
+ 'GET /admin/analytics':{timezone:'UTC',currency:'USD',revenue:1250,grossRevenue:1250,refundedAmount:0,netRevenue:1250,orders:2,units:3,series:[{date:'2026-11-01',revenue:1250,grossRevenue:1250,refundedAmount:0,netRevenue:1250,orders:2}],products:[{id:'a',name:'Apples',units:3}]},'POST /auth/logout':{}
  }
  await page.route('**/api/**',async route=>{
  const req=route.request(),key=req.method()+' '+new URL(req.url()).pathname.slice(4)
@@ -23,6 +23,51 @@ test('analytics format amounts and provide accessible chart values',async({page}
  await setup(page);await expect(page.locator('.metrics')).toContainText('$12.50');await expect(page.locator('.chart-row').last()).toContainText('Apples')
  await page.getByRole('button',{name:'Sign out'}).click();await expect(page.locator('.metrics')).toHaveCount(0)
 })
+test('overview reports UTC collections and completed refunds, including a refund-only day on mobile', async ({page})=>{
+ const day = {date:'2026-11-01',grossRevenue:10000000,refundedAmount:3000000,netRevenue:7000000,orders:1}
+ const later = {date:'2026-11-02',grossRevenue:0,refundedAmount:100001,netRevenue:-100001,orders:0}
+ const base = {currency:'UZS',timezone:'UTC',orders:1,units:2,products:[]}
+ const periods = [
+  {...base,...day,series:[day]},
+  {...base,orders:0,units:0,...later,series:[later]},
+  {...base,grossRevenue:10000000,refundedAmount:0,netRevenue:10000000,series:[{...day,refundedAmount:0,netRevenue:10000000}]},
+  {...base,orders:0,units:0,grossRevenue:0,refundedAmount:0,netRevenue:0,series:[]}
+ ]
+ const queries=[]
+ await setup(page,{'GET /admin/analytics':route=>{
+  queries.push(new URL(route.request().url()).searchParams)
+  return route.fulfill({json:periods.shift()})
+ }})
+ async function amounts(gross,refunds,net){
+  for(const [key,label,value] of [['grossRevenue','Yalpi tushum',gross],['refundedAmount','Qaytarilgan pullar',refunds],['netRevenue','Sof tushum',net]]){
+   const card=page.locator('.metrics [data-metric="'+key+'"]')
+   await expect(card).toContainText(label)
+   await expect(card.locator('strong')).toHaveText(value)
+   await expect(page.locator('.revenue-day [data-metric="'+key+'"] b')).toHaveText(value)
+  }
+ }
+ const apply=page.getByRole('button',{name:'Apply dates'})
+ await amounts('UZS 100,000.00','UZS 30,000.00','UZS 70,000.00')
+ await expect(page.locator('.revenue-day time')).toHaveText(day.date)
+ await page.setViewportSize({width:360,height:780})
+ const fits=async()=>expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
+ await fits()
+ await page.getByLabel('Through').fill(later.date)
+ await page.getByLabel('From').fill(later.date)
+ await apply.click()
+ await amounts('UZS 0.00','UZS 1,000.01','-UZS 1,000.01')
+ expect(Object.fromEntries(queries[1])).toEqual({from:later.date,to:later.date})
+ await expect(page.locator('.revenue-day .negative i')).toBeVisible()
+ await fits()
+ await apply.click()
+ await amounts('UZS 100,000.00','UZS 0.00','UZS 100,000.00')
+ await expect(page.locator('.revenue-day .negative')).toHaveCount(0)
+ await apply.click()
+ await expect(page.getByText('No activity in this period.')).toBeVisible()
+ await expect(page.locator('.metrics [data-metric="netRevenue"] strong')).toHaveText('UZS 0.00')
+ await expect(page.locator('.revenue-day')).toHaveCount(0)
+})
+
 test('product edit preserves fields, sends ordered media IDs and surfaces validation',async({page})=>{
  const product={id:'p',name:'Apples',categoryId:'c',description:'Fruit',price:250,currency:'USD',stock:3,unit:'kg',published:true,images:[{id:'one',url:'/leaf.svg'}],privateNote:'server-only'}
  let attempt=0
