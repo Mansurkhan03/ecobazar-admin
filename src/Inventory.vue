@@ -49,7 +49,7 @@ restoreList(
 );
 </script>
 <template>
-  <section class="card warehouse">
+  <section class="card">
     <div class="actions">
       <button
         v-for="(label, key) in {
@@ -100,7 +100,7 @@ restoreList(
         {{ list.total }}
         {{ tab === "low-stock" ? "variants need attention" : "movements" }}
       </p>
-      <div class="scroll">
+      <div class="tablewrap">
         <table>
           <thead>
             <tr>
@@ -187,12 +187,6 @@ restoreList(
   </section>
 </template>
 <style scoped>
-.warehouse {
-  min-width: 0;
-}
-.scroll {
-  overflow: auto;
-}
 .search-ledger {
   display: flex;
   gap: 0.65rem;

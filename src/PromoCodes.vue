@@ -143,7 +143,12 @@ onMounted(() => (creating ? edit() : refresh()));
           Refresh
         </button>
       </div>
-      <div class="scroll">
+      <div
+        class="tablewrap"
+        tabindex="0"
+        role="region"
+        aria-label="Promo codes"
+      >
         <table>
           <thead>
             <tr>
@@ -197,6 +202,20 @@ onMounted(() => (creating ? edit() : refresh()));
   </section>
 </template>
 <style scoped>
+td:first-child {
+  min-width: 9rem;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+td .actions {
+  margin: 0;
+  min-width: 8rem;
+}
+td button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
 fieldset {
   display: grid;
   gap: 16px;

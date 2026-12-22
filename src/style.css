@@ -255,6 +255,11 @@ textarea:focus-visible {
 .revenue-day .negative i {
   background: #bd6438;
 }
+.card,
+.tablewrap {
+  min-width: 0;
+  max-width: 100%;
+}
 .card {
   margin-bottom: 18px;
 }
@@ -285,7 +290,8 @@ dt {
   color: #e2ecdc;
 }
 .tablewrap {
-  overflow: auto;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 table {
   width: 100%;

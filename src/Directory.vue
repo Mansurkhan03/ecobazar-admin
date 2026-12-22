@@ -192,7 +192,7 @@ function auditTarget(row) {
     <p role="status" v-if="message">{{ message }}</p>
     <p v-if="busy" role="status">Loading…</p>
     <template v-else-if="result && !error">
-      <div v-if="result.items.length" class="scroll">
+      <div v-if="result.items.length" class="tablewrap">
         <table :class="{ audit }">
           <thead>
             <tr v-if="audit">
@@ -295,14 +295,8 @@ function auditTarget(row) {
 <style scoped>
 .directory {
   container-type: inline-size;
-  min-width: 0;
-  max-width: 100%;
   overflow-wrap: anywhere;
-}
-.scroll {
-  max-width: 100%;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
+  word-break: break-word;
 }
 .audit {
   table-layout: fixed;
