@@ -9,6 +9,7 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
+      - run: npm audit --include=dev --audit-level=critical
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run build
