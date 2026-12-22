@@ -91,10 +91,16 @@ test.describe("Narrow directories", () => {
     test(resource + " fits long account emails", async ({ page }) => {
       await openDirectory(page, resource);
       await expectFits(page);
-      if (resource === "staff")
+      if (resource === "staff") {
+        await expect(
+          page.getByRole("button", { name: "Save roles" }),
+        ).toBeDisabled();
+        await page.getByRole("checkbox", { name: "Finance" }).check();
+        await expectFits(page);
         await page
           .getByRole("button", { name: "Save roles" })
           .tap({ trial: true });
+      }
     });
   }
 });

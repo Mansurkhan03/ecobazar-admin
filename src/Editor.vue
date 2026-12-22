@@ -1,6 +1,6 @@
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from "vue";
-import { onBeforeRouteLeave, onBeforeRouteUpdate } from "vue-router";
+import { ref, computed, onMounted } from "vue";
+import { useUnsavedChanges } from "./useUnsavedChanges";
 import StockAdjustment from "./StockAdjustment.vue";
 import { schemas } from "./resources";
 import { request, itemPath } from "./api";
@@ -53,22 +53,8 @@ const snapshot = () =>
     ]),
   initial = ref(snapshot()),
   dirty = computed(() => snapshot() !== initial.value);
-function leave() {
-  return (
-    !busy.value &&
-    (!dirty.value || window.confirm("Discard your unsaved changes?"))
-  );
-}
-function unload(e) {
-  if (dirty.value) {
-    e.preventDefault();
-    e.returnValue = "";
-  }
-}
-onBeforeRouteLeave(leave);
-onBeforeRouteUpdate((to, from) => to.path === from.path || leave());
+useUnsavedChanges(dirty, busy);
 onMounted(async () => {
-  window.addEventListener("beforeunload", unload);
   if (props.resource === "products") {
     try {
       options.value = await request("/admin/category-options");
@@ -77,7 +63,6 @@ onMounted(async () => {
     }
   }
 });
-onUnmounted(() => window.removeEventListener("beforeunload", unload));
 async function upload(event) {
   const files = Array.from(event.target.files);
   event.target.value = "";

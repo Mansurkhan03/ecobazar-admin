@@ -1,7 +1,8 @@
 <script setup>
 import { usePagination } from "./pagination";
 import PageControls from "./PageControls.vue";
-import { ref } from "vue";
+import { computed, reactive, ref } from "vue";
+import { useUnsavedChanges } from "./useUnsavedChanges";
 import { request, session, clear, visible } from "./api";
 const { resource } = defineProps({ resource: String });
 const audit = resource === "audit-logs",
@@ -16,20 +17,54 @@ const filters = ref({}),
   busy = ref(false),
   error = ref(""),
   message = ref("");
+const drafts = reactive(new Map());
+const saving = ref(false);
+const saveError = ref("");
+const pending = computed(() => busy.value || saving.value);
+if (staff)
+  useUnsavedChanges(
+    computed(() => drafts.size > 0),
+    saving,
+  );
+
+function selectedRoles(row) {
+  return drafts.get(row.id) ?? row.roles;
+}
+function setDraft(row, selected) {
+  if (
+    selected.length === row.roles.length &&
+    selected.every((role) => row.roles.includes(role))
+  ) {
+    drafts.delete(row.id);
+  } else {
+    drafts.set(row.id, selected);
+  }
+}
+function toggleRole(row, role, checked) {
+  const selected = selectedRoles(row);
+  setDraft(
+    row,
+    checked ? [...selected, role] : selected.filter((key) => key !== role),
+  );
+  saveError.value = message.value = "";
+}
+
 const { result, loadPage, restoreList } = usePagination(
   "/admin/" + resource,
   () => filters.value,
   25,
 );
 async function load(page = 1, limit) {
+  if (pending.value) return;
   busy.value = true;
-  error.value = "";
-  message.value = "";
+  error.value = saveError.value = message.value = "";
   try {
     await loadPage(page, limit);
     if (staff && result.value)
-      for (const row of result.value.items)
+      for (const row of result.value.items) {
         row.roles = row.roles.filter((key) => Object.hasOwn(roles, key));
+        if (drafts.has(row.id)) setDraft(row, drafts.get(row.id));
+      }
   } catch (e) {
     error.value = e.message;
   } finally {
@@ -37,32 +72,35 @@ async function load(page = 1, limit) {
   }
 }
 async function save(row) {
+  const selected = drafts.get(row.id);
+  if (pending.value || !selected) return;
+  const access =
+    selected.map((key) => roles[key]).join(", ") || "customer only";
+  const ownAccount = row.id === session.user.id;
+  const warning = ownAccount
+    ? " You will be signed out and any other unsaved changes will be discarded."
+    : "";
   if (
-    !confirm(
-      "Change access for " +
-        row.email +
-        " to " +
-        (row.roles.map((r) => roles[r]).join(", ") || "customer only") +
-        "?",
-    )
+    !confirm("Change access for " + row.email + " to " + access + "?" + warning)
   )
     return;
-  busy.value = true;
-  error.value = message.value = "";
+  saving.value = true;
+  saveError.value = message.value = "";
   try {
     await request("/admin/staff/" + row.id + "/roles", "PATCH", {
-      roles: row.roles,
+      roles: selected,
     });
-    if (row.id === session.user.id) {
+    row.roles = selected;
+    drafts.delete(row.id);
+    if (ownAccount) {
       clear();
       return;
     }
-    await load(result.value.page);
-    if (!error.value) message.value = "Saved access for " + row.email;
+    message.value = "Saved access for " + row.email;
   } catch (e) {
-    error.value = e.message;
+    saveError.value = e.message;
   } finally {
-    busy.value = false;
+    saving.value = false;
   }
 }
 const filterKeys = audit
@@ -70,7 +108,7 @@ const filterKeys = audit
   : staff
     ? ["email"]
     : [];
-restoreList(busy, filterKeys, (values, page, limit) => {
+restoreList(pending, filterKeys, (values, page, limit) => {
   filters.value = values;
   load(page, limit);
 });
@@ -127,11 +165,11 @@ function auditTarget(row) {
           type="email"
           v-model.trim="filters.email"
       /></label>
-      <button :disabled="busy">Search</button
+      <button :disabled="pending">Search</button
       ><button
         type="button"
         class="secondary"
-        :disabled="busy"
+        :disabled="pending"
         @click="
           filters = {};
           load();
@@ -146,8 +184,11 @@ function auditTarget(row) {
     </p>
     <p role="alert" v-if="error">
       {{ error }}
-      <button class="secondary" :disabled="busy" @click="load()">Reload</button>
+      <button class="secondary" :disabled="pending" @click="load()">
+        Reload
+      </button>
     </p>
+    <p role="alert" v-if="saveError">{{ saveError }}</p>
     <p role="status" v-if="message">{{ message }}</p>
     <p v-if="busy" role="status">Loading…</p>
     <template v-else-if="result && !error">
@@ -221,10 +262,10 @@ function auditTarget(row) {
                       <label v-for="(label, key) in roles" :key="key">
                         <input
                           type="checkbox"
-                          v-model="row.roles"
-                          :value="key"
+                          :checked="selectedRoles(row).includes(key)"
+                          @change="toggleRole(row, key, $event.target.checked)"
                           :disabled="
-                            busy ||
+                            pending ||
                             (session.user.id === row.id && key === 'ROLE_ADMIN')
                           "
                         />{{ label }}</label
@@ -232,7 +273,10 @@ function auditTarget(row) {
                     </div>
                   </td>
                   <td>
-                    <button :disabled="busy" @click="save(row)">
+                    <button
+                      :disabled="pending || !drafts.has(row.id)"
+                      @click="save(row)"
+                    >
                       Save roles
                     </button>
                   </td></template
@@ -242,7 +286,9 @@ function auditTarget(row) {
           </tbody>
         </table>
       </div>
-      <PageControls :result="result" @change="load" />
+      <fieldset :disabled="saving">
+        <PageControls :result="result" @change="load" />
+      </fieldset>
     </template>
   </section>
 </template>
