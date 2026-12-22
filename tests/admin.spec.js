@@ -5,6 +5,7 @@ async function setup(page,handlers={},admin=true){
  'GET /admin/analytics':{timezone:'UTC',currency:'USD',revenue:1250,grossRevenue:1250,refundedAmount:0,netRevenue:1250,orders:2,units:3,series:[{date:'2026-11-01',revenue:1250,grossRevenue:1250,refundedAmount:0,netRevenue:1250,orders:2}],products:[{id:'a',name:'Apples',units:3}]},'POST /auth/logout':{}
  }
  await page.route('**/api/**',async route=>{
+    if (new URL(route.request().url()).pathname === "/api/settings") return route.fulfill({json:{storeName:"Ecobazar",currency:"USD"}});
  const req=route.request(),key=req.method()+' '+new URL(req.url()).pathname.slice(4)
  const reply=handlers[key]??defaults[key]
  expect(reply,'Missing fixture for '+key).toBeDefined()
@@ -99,14 +100,15 @@ test('expired session clears protected content on a phone',async({page})=>{
  expect(await page.evaluate(()=>sessionStorage.getItem('admin.access'))).toBeNull()
 })
 test('delivery, payment settings, moderation and page publication use narrow writes',async({page})=>{
- const delivery={id:'d',name:'Local',currency:'USD',fee:200,serviceArea:'North',enabled:true},settings={storeName:'Market',contactEmail:'help@example.test',contactPhone:'123',paymentMethods:['cash'],availablePaymentMethods:[{id:'cash',name:'Cash'},{id:'payme',name:'Payme'}]},review={id:'r',productName:'Apples',author:'Customer',rating:4,comment:'Fresh',status:'pending',allowedDecisions:['approve']},content={id:'f',title:'Returns',slug:'returns',body:'Contact support.',published:false}
+ const delivery={id:'d',name:'Local',currency:'USD',fee:200,deliveryZoneId:1,enabled:true},settings={storeName:'Market',currency:'USD',storeAddress:'Street',contactEmail:'help@example.test',contactPhone:'123',paymentMethods:['cash'],availablePaymentMethods:[{id:'cash',name:'Cash'},{id:'payme',name:'Payme'}]},review={id:'r',productName:'Apples',author:'Customer',rating:4,comment:'Fresh',status:'pending',allowedDecisions:['approve']},content={id:'f',title:'Returns',slug:'returns',body:'Contact support.',published:false}
  const handlers={}
  for(const [resource,row] of [['delivery',delivery],['reviews',review],['content',content]]){
  handlers['GET /admin/'+resource]={items:[row],total:1};handlers['GET /admin/'+resource+'/'+row.id]=r=>r.fulfill({json:row})
  }
- handlers['PATCH /admin/delivery/d']=r=>{expect(r.request().postDataJSON()).toEqual({name:'Local',currency:'USD',fee:350,serviceArea:'North',enabled:true});return r.fulfill({json:{}})}
+ handlers['PATCH /admin/delivery/d']=r=>{expect(r.request().postDataJSON()).toEqual({name:'Local',currency:'USD',fee:350,deliveryZoneId:1,enabled:true});return r.fulfill({json:{}})}
+ handlers['GET /delivery-zones']=[{id:1,name:'North',code:'N'}]
  handlers['GET /admin/settings']=settings
- handlers['PATCH /admin/settings']=r=>{expect(r.request().postDataJSON()).toEqual({storeName:'Market',contactEmail:'help@example.test',contactPhone:'123',paymentMethods:['cash','payme']});return r.fulfill({json:{}})}
+ handlers['PATCH /admin/settings']=r=>{expect(r.request().postDataJSON()).toEqual({storeName:'Market',currency:'USD',storeAddress:'Street',contactEmail:'help@example.test',contactPhone:'123',paymentMethods:['cash','payme']});return r.fulfill({json:{}})}
  handlers['POST /admin/reviews/r/moderation']=r=>{expect(r.request().postDataJSON()).toEqual({decision:'approve'});review.status='approved';return r.fulfill({json:{}})}
  handlers['PATCH /admin/content/f']=r=>{expect(r.request().postDataJSON()).toEqual({slug:'returns',title:'Returns',body:'Contact support.',published:true});return r.fulfill({json:{}})}
  await setup(page,handlers)
@@ -493,4 +495,57 @@ test('create a product on mobile with initial stock and remove a staged image',a
  await page.getByRole('button',{name:'Save changes'}).click()
  await expect(page.getByRole('button',{name:'Create new'})).toBeVisible()
  expect(body).toMatchObject({categoryId:'c',stock:8,imageIds:[],variants:[{isDefault:true,isActive:true}]})
+})
+
+test('admin creates an active delivery zone and assigns it with the configured currency',async({page})=>{
+ const zones=[]
+ let method
+ await setup(page,{
+ 'GET /admin/delivery-zones':r=>r.fulfill({json:{items:zones,total:zones.length}}),
+ 'POST /admin/delivery-zones':r=>{
+ const row={...r.request().postDataJSON(),id:7}
+ zones.push(row)
+ return r.fulfill({json:row,status:201})
+ },
+ 'GET /delivery-zones':r=>r.fulfill({json:zones}),
+ 'GET /admin/delivery':{items:[],total:0},
+ 'POST /admin/delivery':r=>{method=r.request().postDataJSON();return r.fulfill({json:{id:2},status:201})}
+ })
+ await page.getByRole('link',{name:'Delivery zones'}).click()
+ await page.getByText('Create new').click()
+ await page.getByLabel('Zone name').fill('South')
+ await page.getByLabel('Zone code').fill('UZ-S')
+ await page.getByLabel('Active').check()
+ await page.getByText('Save changes').click()
+ await expect(page.locator('tbody')).toContainText('UZ-S')
+ expect(zones[0]).toEqual({id:7,name:'South',code:'UZ-S',sortOrder:0,isActive:true})
+ await page.getByRole('link',{name:'Delivery methods'}).click()
+ await page.getByText('Create new').click()
+ await expect(page.getByLabel('Currency code')).toHaveValue('USD')
+ await page.setViewportSize({width:390,height:844})
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
+ await page.getByLabel('Delivery method',{exact:true}).fill('Express')
+ await page.getByRole('combobox',{name:'Delivery zone',exact:true}).selectOption('7')
+ await page.getByText('Save changes').click()
+ await expect(page.getByText('Create new')).toBeVisible()
+ expect(method).toEqual({name:'Express',fee:0,currency:'USD',deliveryZoneId:7,enabled:false})
+})
+
+test('store currency and brand update across admin forms',async({page})=>{
+ const settings={currency:'USD',storeName:'Farm',contactEmail:'help@example.test',contactPhone:'123',storeAddress:'Main',paymentMethods:['cash'],availablePaymentMethods:[{id:'cash',name:'Cash'}]}
+ await setup(page,{
+ 'GET /admin/settings':settings,
+ 'PATCH /admin/settings':r=>{Object.assign(settings,r.request().postDataJSON());return r.fulfill({json:settings})},
+ 'GET /admin/products':{items:[],total:0},
+ 'GET /admin/category-options':[]
+ })
+ await page.getByRole('link',{name:'Store settings'}).click()
+ await page.getByLabel('Store name').fill('South Farm')
+ await page.getByRole('combobox',{name:'Store currency'}).selectOption('EUR')
+ await expect(page.getByText(/Prices and previous orders/)).toBeVisible()
+ await page.getByText('Save changes').click()
+ await expect(page.locator('.brand')).toContainText('South Farm')
+ await page.getByRole('link',{name:'Products',exact:true}).click()
+ await page.getByText('Create new').click()
+ await expect(page.getByLabel('Currency code')).toHaveValue('EUR')
 })

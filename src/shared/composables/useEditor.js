@@ -10,14 +10,16 @@ export function useEditor(resource, record, emit, serialize = (form) => form) {
       Object.fromEntries(
         fields.map(([key, , type]) => [
           key,
-          record[key] ??
-            (type === "checkbox"
-              ? false
-              : type === "payments"
-                ? []
-                : type === "number"
-                  ? 0
-                  : ""),
+          type === "zone"
+            ? (record[key] ?? null)
+            : (record[key] ??
+              (type === "checkbox"
+                ? false
+                : type === "payments"
+                  ? []
+                  : type === "number"
+                    ? 0
+                    : "")),
         ]),
       ),
     );

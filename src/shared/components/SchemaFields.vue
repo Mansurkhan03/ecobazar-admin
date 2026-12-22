@@ -1,10 +1,12 @@
 <script setup>
+import ZoneSelector from "../../features/delivery/components/ZoneSelector.vue";
 defineProps({
   fields: Array,
   record: Object,
   violations: Object,
   readonlyFields: Array,
 });
+const currencies = Intl.supportedValuesOf("currency");
 const form = defineModel({ type: Object, required: true });
 </script>
 <template>
@@ -24,8 +26,16 @@ const form = defineModel({ type: Object, required: true });
       ><input type="checkbox" v-model="form[key]" />{{ label }}</label
     ><label v-else
       >{{ label }}
+      <ZoneSelector v-if="type === 'zone'" v-model="form[key]" />
+      <select v-else-if="type === 'currency'" v-model="form[key]" required>
+        <option v-for="code in currencies" :key="code">{{ code }}</option>
+      </select>
+      <input
+        v-else-if="type === 'optional'"
+        v-model="form[key]"
+        maxlength="255" />
       <textarea
-        v-if="type === 'textarea'"
+        v-else-if="type === 'textarea'"
         v-model="form[key]"
         required
         rows="5" />

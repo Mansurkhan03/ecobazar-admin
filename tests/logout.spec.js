@@ -15,6 +15,7 @@ async function operator(page, respond) {
   const calls = [];
   let logins = 0;
   await page.route("**/api/**", async (route) => {
+    if (new URL(route.request().url()).pathname === "/api/settings") return route.fulfill({json:{storeName:"Ecobazar",currency:"USD"}});
     const request = route.request();
     const path = new URL(request.url()).pathname.slice(4);
     const auth = request.headers().authorization;

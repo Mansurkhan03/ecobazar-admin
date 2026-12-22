@@ -1,5 +1,5 @@
 import { reactive } from "vue";
-const base = (import.meta.env.VITE_API_URL || "/api").replace(/\/$/, "");
+export const base = (import.meta.env.VITE_API_URL || "/api").replace(/\/$/, "");
 export const session = reactive({
   token: sessionStorage.getItem("admin.access") || "",
   user: null,

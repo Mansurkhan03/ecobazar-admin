@@ -1,4 +1,5 @@
 <script setup>
+import { defaultCurrency } from "../settings/useStoreSettings";
 import { ref, inject, onMounted } from "vue";
 import { useRecordNavigation } from "../../shared/composables/useRecordNavigation";
 import { useRequestState } from "../../shared/composables/useRequestState";
@@ -11,7 +12,9 @@ const { busy, error, run } = useRequestState();
 const record = ref(null);
 function reload() {
   return run(async () => {
-    record.value = id ? await getProduct(id) : {};
+    record.value = id
+      ? await getProduct(id)
+      : { currency: await defaultCurrency() };
   });
 }
 onMounted(reload);

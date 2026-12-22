@@ -1,4 +1,5 @@
 <script setup>
+import { store } from "./features/settings/useStoreSettings";
 import { ref, onMounted } from "vue";
 import { request, amount, itemPath } from "./api";
 import { useRecordNavigation } from "./shared/composables/useRecordNavigation";
@@ -15,7 +16,7 @@ const endpoint = "/admin/promo-codes",
   error = ref("");
 const dates = { startsAt: "Starts", expiresAt: "Expires" };
 const limits = {
-  minCartTotal: "Minimum subtotal (tiyin)",
+  minCartTotal: "Minimum subtotal (minor units)",
   usageLimit: "Global limit",
   perCustomerLimit: "Per customer",
 };
@@ -77,7 +78,10 @@ onMounted(() => (creating ? edit() : refresh()));
     <p v-if="error" role="alert">{{ error }}</p>
     <form v-if="draft" @submit.prevent="save">
       <h2>{{ draft.id ? "Edit promo code" : "Create promo code" }}</h2>
-      <p>100 tiyin = 1 UZS. Leave optional fields empty for no restriction.</p>
+      <p>
+        Enter amounts in minor units of {{ draft.currency || store.currency }}.
+        Leave optional fields empty for no restriction.
+      </p>
       <fieldset :disabled="busy">
         <label
           >Code<input v-model.trim="draft.code" required maxlength="64"
@@ -85,12 +89,14 @@ onMounted(() => (creating ? edit() : refresh()));
         <label
           >Discount type<select v-model="draft.discountType">
             <option value="percentage">Percentage</option>
-            <option value="fixed_amount">Fixed amount · UZS</option>
+            <option value="fixed_amount">
+              Fixed amount · {{ draft.currency || store.currency }}
+            </option>
           </select></label
         >
         <label
           >Value ({{
-            draft.discountType === "percentage" ? "%" : "tiyin"
+            draft.discountType === "percentage" ? "%" : "minor units"
           }})<input
             v-model.number="draft.discountValue"
             type="number"
@@ -99,7 +105,7 @@ onMounted(() => (creating ? edit() : refresh()));
             required
         /></label>
         <label v-if="draft.discountType === 'percentage'"
-          >Maximum discount (tiyin)<input
+          >Maximum discount (minor units)<input
             v-model.number="draft.maxDiscountAmount"
             type="number"
             min="1"
@@ -166,11 +172,26 @@ onMounted(() => (creating ? edit() : refresh()));
                 {{
                   row.discountType === "percentage"
                     ? row.discountValue + "%"
-                    : amount(row.discountValue, "UZS")
+                    : row.currency || store.currency
+                      ? amount(
+                          row.discountValue,
+                          row.currency || store.currency,
+                        )
+                      : "—"
                 }}
               </td>
               <td>{{ row.usedCount }} / {{ row.usageLimit ?? "∞" }}</td>
-              <td>{{ row.isActive ? "Active" : "Inactive" }}</td>
+              <td>
+                {{
+                  row.currency &&
+                  store.currency &&
+                  row.currency !== store.currency
+                    ? "Currency mismatch"
+                    : row.isActive
+                      ? "Active"
+                      : "Inactive"
+                }}
+              </td>
               <td>
                 <div class="actions">
                   <button :disabled="busy" @click="openRecord(row.id)">

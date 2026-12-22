@@ -1,4 +1,5 @@
 <script setup>
+import { updateStore } from "../../features/settings/useStoreSettings";
 import { request, itemPath } from "../../api";
 import SchemaFields from "./SchemaFields.vue";
 import EditorActions from "./EditorActions.vue";
@@ -16,9 +17,14 @@ function submit() {
     record.id != null && !single
       ? itemPath(resource, record.id)
       : "/admin/" + resource;
-  return save((body) =>
-    request(path, single || record.id != null ? "PATCH" : "POST", body),
-  );
+  return save(async (body) => {
+    const result = await request(
+      path,
+      single || record.id != null ? "PATCH" : "POST",
+      body,
+    );
+    if (single) updateStore({ ...body, ...result });
+  });
 }
 </script>
 <template>
@@ -38,6 +44,11 @@ function submit() {
     </p>
     <p v-if="resource === 'settings'">
       Enabled methods appear at checkout when eligible.
+      <strong v-if="form.currency !== record.currency"
+        >Changing currency hides incompatible products, delivery methods and
+        promotions. Prices and previous orders are not converted. Disable
+        incompatible payment methods before saving.</strong
+      >
     </p>
     <fieldset :disabled="busy">
       <SchemaFields

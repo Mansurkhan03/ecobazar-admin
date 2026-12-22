@@ -1,4 +1,5 @@
 <script setup>
+import { defaultCurrency } from "../../features/settings/useStoreSettings";
 import { usePagination } from "../composables/usePagination";
 import PageControls from "./PageControls.vue";
 import { ref, onMounted, inject } from "vue";
@@ -32,6 +33,10 @@ const { result, loadPage, restoreList, reloadAfterDelete } = usePagination(
   20,
 );
 async function fetchDetail() {
+  if (creating && resource === "delivery") {
+    record.value = { currency: await defaultCurrency(), deliveryZoneId: null };
+    return;
+  }
   record.value = await request(id ? itemPath(resource, id) : collection);
   key.value++;
 }
@@ -92,6 +97,7 @@ async function moderate(value) {
   });
 }
 function stateOf(r) {
+  if (resource === "delivery-zones") return r.isActive ? "Active" : "Inactive";
   if (r.status) return r.status;
   if ("published" in r) return r.published ? "Published" : "Draft";
   if ("visible" in r) return r.visible ? "Visible" : "Hidden";
@@ -104,7 +110,8 @@ if (isList)
     changePage(page, limit);
   });
 onMounted(() => {
-  if (creating) record.value = {};
+  if (creating && resource === "delivery") reload();
+  else if (creating) record.value = {};
   else if (!isList) reload();
 });
 </script>
@@ -192,7 +199,10 @@ onMounted(() => {
         <tbody>
           <tr v-for="r in result.items" :key="r.id">
             <td>
-              {{ label(r) }}
+              {{ label(r)
+              }}<small v-if="resource === 'delivery-zones'">
+                · {{ r.code }}</small
+              >
               <slot name="suffix" :row="r" />
             </td>
             <td>

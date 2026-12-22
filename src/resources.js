@@ -14,11 +14,17 @@ export const schemas = {
     ["unit", "Sales unit"],
     ["published", "Published", "checkbox"],
   ],
+  "delivery-zones": [
+    ["name", "Zone name"],
+    ["code", "Zone code"],
+    ["sortOrder", "Display order", "number"],
+    ["isActive", "Active", "checkbox"],
+  ],
   delivery: [
     ["name", "Delivery method"],
     ["fee", "Fee (minor units)", "number"],
     ["currency", "Currency code"],
-    ["serviceArea", "Service area"],
+    ["deliveryZoneId", "Delivery zone", "zone"],
     ["enabled", "Enabled", "checkbox"],
   ],
   content: [
@@ -29,6 +35,8 @@ export const schemas = {
   ],
   settings: [
     ["storeName", "Store name"],
+    ["storeAddress", "Store address", "optional"],
+    ["currency", "Store currency", "currency"],
     ["contactEmail", "Contact email", "email"],
     ["contactPhone", "Contact phone", "tel"],
     ["paymentMethods", "Enabled payment methods", "payments"],
@@ -43,6 +51,7 @@ export const titles = {
   orders: "Orders",
   returns: "Returns",
   reviews: "Reviews",
+  "delivery-zones": "Delivery zones",
   delivery: "Delivery methods",
   content: "Store pages",
   settings: "Store settings",
@@ -54,6 +63,7 @@ export const filters = {
   returns: ["requested", "approved", "rejected", "received", "completed"],
   products: ["published", "unpublished"],
   categories: ["visible", "hidden"],
+  "delivery-zones": ["active", "inactive"],
   delivery: ["enabled", "disabled"],
   content: ["published", "draft"],
   reviews: ["pending", "approved", "rejected"],

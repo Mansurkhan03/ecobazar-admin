@@ -16,6 +16,7 @@ async function openList(page, resource, handler) {
     sessionStorage.setItem("admin.access", "owner"),
   );
   await page.route("**/api/**", async (route) => {
+    if (new URL(route.request().url()).pathname === "/api/settings") return route.fulfill({json:{storeName:"Ecobazar",currency:"USD"}});
     const req = route.request();
     const { pathname, searchParams } = new URL(req.url());
     expect(req.headers().authorization).toBe("Bearer owner");

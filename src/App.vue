@@ -1,4 +1,7 @@
 <script setup>
+import { store, loadSettings } from "./features/settings/useStoreSettings";
+onMounted(loadSettings);
+
 import { computed, nextTick, ref, onMounted, watch, provide } from "vue";
 import { useRouter, useRoute } from "vue-router";
 import { visible, session, login, logout, identify, clear } from "./api";
@@ -68,9 +71,15 @@ onMounted(async () => {
 });
 </script>
 <template>
+  <p v-if="store.error">
+    Store settings unavailable.
+    <button @click="loadSettings">Retry settings</button>
+  </p>
   <div v-if="!session.user" class="gate">
     <form @submit.prevent="signIn">
-      <div class="brand"><img src="/leaf.svg" alt="" />Ecobazar</div>
+      <div class="brand">
+        <img src="/leaf.svg" alt="" />{{ store.storeName }}
+      </div>
       <h1>{{ session.forbidden ? "Access denied" : "Admin sign in" }}</h1>
       <p v-if="session.forbidden">
         Use an account with store administrator access.
@@ -99,7 +108,7 @@ onMounted(async () => {
     >
     <aside :class="{ open: menu }">
       <RouterLink class="brand" to="/"
-        ><img src="/leaf.svg" alt="" />Ecobazar</RouterLink
+        ><img src="/leaf.svg" alt="" />{{ store.storeName }}</RouterLink
       >
       <nav>
         <RouterLink

@@ -20,6 +20,7 @@ async function openStaff(page, failFirst = false) {
     sessionStorage.setItem("admin.access", "admin"),
   );
   await page.route("**/api/**", async (route) => {
+    if (new URL(route.request().url()).pathname === "/api/settings") return route.fulfill({json:{storeName:"Ecobazar",currency:"USD"}});
     const req = route.request();
     const url = new URL(req.url());
     if (url.pathname === "/api/me") return route.fulfill({ json: staff[0] });
