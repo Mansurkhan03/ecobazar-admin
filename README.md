@@ -1,6 +1,36 @@
-# Ecobazar Admin
+# EcoBazar · Admin dashboard
 
-The store owner's independent Vue 3 / Vite application. Use Node 22 and run `npm ci && npm run dev`, or `docker compose up dev`. Open http://localhost:5174. Copy .env.example to .env.local and set VITE_API_URL to the Symfony API base before development or build. The default /api requires a same-origin reverse proxy. For a different origin configure API CORS for this frontend, Authorization, the documented HTTP methods and file uploads. The bundle contains public configuration only.
+Store staff use this Vue 3 application to publish products, adjust stock and handle orders. It runs separately from the customer storefront and shares the same Symfony API.
+
+[Storefront](https://github.com/Mansurkhan03/ecobazar-app) · [Commerce API](https://github.com/Mansurkhan03/ecobazar-api) · [Admin dashboard](https://github.com/Mansurkhan03/ecobazar-admin)
+
+## Start the dashboard
+
+1. Start the [commerce API and provision an owner](https://github.com/Mansurkhan03/ecobazar-api#run-locally). There is no shared demo account.
+2. Set `VITE_API_URL=http://localhost:8507/api` in `.env.local` when using the default local API.
+3. From the repository root, use Node.js 22 and npm to start Vite.
+
+```sh
+npm ci
+npm run dev
+```
+
+Alternatively, run `docker compose up dev`. Open [localhost:5174](http://localhost:5174) and sign in with the account you created. To check the connection, publish a stocked product in a visible category and look for it in the API-connected storefront.
+
+## Explore the code
+
+| Workflow | Implementation |
+| --- | --- |
+| Review store activity | [Dashboard](src/Dashboard.vue) |
+| Manage stock | [Inventory](src/Inventory.vue) and [stock adjustments](src/StockAdjustment.vue) |
+| Handle orders after checkout | [Shipment editor](src/ShipmentEditor.vue), [payment history](src/PaymentHistory.vue) and [after-sales tools](src/AfterSale.vue) |
+| Connect to the backend | [API client](src/api.js) and [server contract](https://github.com/Mansurkhan03/ecobazar-api/blob/main/docs/admin-contract.md) |
+
+Run `npm run check` to lint, verify formatting and build. For browser tests, run `npx playwright install chromium` once and then `npm test`.
+
+## Connection and staff access
+
+Copy .env.example to .env.local and set VITE_API_URL to the Symfony API base before development or build. The default /api requires a same-origin reverse proxy. For a different origin configure API CORS for this frontend, Authorization, the documented HTTP methods and file uploads. The bundle contains public configuration only.
 
 Sign in with a backend-provisioned administrator. The application uses the storefront's login and logout endpoints, then reads roles and capabilities from /me. ROLE_ADMIN retains full access. Catalog, order and finance managers can sign in with their assigned permissions. Tokens stay in the current browser tab. Each privileged endpoint must independently enforce the role. An expired session removes the protected workspace. A forbidden action displays an access error. There is no default password or built-in production demo.
 
