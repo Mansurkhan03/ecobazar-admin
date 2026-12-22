@@ -413,3 +413,84 @@ test('staff editor protects self and submits only selected roles',async({page})=
  await page.getByText('Save roles').last().click()
  await expect(page.getByRole('status')).toContainText('Saved access')
 })
+
+test('a conflicting order requires fresh confirmation with the latest version',async({page})=>{
+ const order={id:7,number:'EC-7',items:[],total:800,deliveryFee:100,currency:'USD',status:'pending',allowedTransitions:['cancel'],version:1}
+ const writes=[]
+ await setup(page,{
+  'GET /admin/orders':{items:[order],total:1},
+  'GET /admin/orders/7':r=>r.fulfill({json:order}),
+  'POST /admin/orders/7/transitions':r=>{
+   writes.push(r.request().postDataJSON())
+   if(writes.length===1){
+    Object.assign(order,{version:2,status:'packing'})
+    return r.fulfill({status:409,json:{detail:'Conflict'}})
+   }
+   Object.assign(order,{version:3,status:'cancelled',allowedTransitions:[]})
+   return r.fulfill({json:order})
+  }
+ })
+ await page.getByRole('link',{name:'Orders'}).click()
+ await page.getByRole('button',{name:'View'}).click()
+ const cancel=page.getByRole('button',{name:'cancel',exact:true})
+ page.once('dialog',d=>d.accept())
+ await cancel.click()
+ await expect(page.getByRole('alert')).toContainText('latest status')
+ await expect(page.locator('.pill')).toHaveText('packing')
+ expect(writes).toEqual([{transition:'cancel',version:1}])
+ page.once('dialog',d=>d.accept())
+ await cancel.click()
+ await expect(page.locator('.pill')).toHaveText('cancelled')
+ expect(writes[1]).toEqual({transition:'cancel',version:2})
+})
+test('variant drafts survive cancelled navigation and only new packs send stock',async({page})=>{
+ const product={id:'p',name:'Apples',categoryId:'c',description:'Fruit',price:250,currency:'USD',stock:3,unit:'kg',published:true,variants:[{id:'v',sku:'APP',label:'kg',isDefault:true,isActive:true,stockQuantity:3}]}
+ let body
+ await setup(page,{
+  'GET /admin/products':{items:[product],total:1},
+  'GET /admin/products/p':product,
+  'GET /admin/category-options':[{id:'c',name:'Fruit'}],
+  'PATCH /admin/products/p':r=>{body=r.request().postDataJSON();return r.fulfill({json:product})}
+ })
+ await page.getByRole('link',{name:'Products',exact:true}).click()
+ await page.getByRole('button',{name:'Edit'}).click()
+ await page.getByText('Add variant').click()
+ await page.getByLabel('SKU').last().fill(' HALF ')
+ await page.getByLabel('Label',{exact:true}).last().fill('500 g')
+ await page.getByLabel('Pack stock').fill('9')
+ page.once('dialog',d=>d.dismiss())
+ await page.getByRole('button',{name:'Cancel'}).click()
+ await expect(page.getByLabel('Pack stock')).toHaveValue('9')
+ await page.getByRole('button',{name:'Save changes'}).click()
+ await expect(page.getByRole('button',{name:'Edit'})).toBeVisible()
+ expect(body).not.toHaveProperty('stock')
+ expect(body.variants[0]).not.toHaveProperty('stockQuantity')
+ expect(body.variants[1]).toMatchObject({sku:'HALF',stockQuantity:9,price:250})
+})
+test('create a product on mobile with initial stock and remove a staged image',async({page})=>{
+ let body
+ await setup(page,{
+ 'GET /admin/products':{items:[],total:0},
+ 'GET /admin/category-options':[{id:'c',name:'Fruit'}],
+ 'POST /admin/media':{id:'new',url:'/leaf.svg'},
+ 'POST /admin/products':r=>{body=r.request().postDataJSON();return r.fulfill({json:{id:'p'}})}
+ })
+ await page.getByRole('link',{name:'Products',exact:true}).click()
+ await page.setViewportSize({width:390,height:844})
+ await page.getByRole('button',{name:'Create new'}).click()
+ await page.getByLabel('Product name').fill('Apple')
+ await page.getByLabel('Category').selectOption('c')
+ await page.getByLabel('Description').fill('Fresh')
+ await page.getByLabel('Price (minor units)',{exact:true}).fill('100')
+ await page.getByLabel('Currency code').fill('USD')
+ await page.getByLabel('Stock quantity').fill('8')
+ await page.getByLabel('Sales unit').fill('kg')
+ await page.getByLabel('Add images').setInputFiles({name:'new.png',mimeType:'image/png',buffer:Buffer.from('fixture')})
+ const remove=page.getByRole('button',{name:'Remove',exact:true})
+ await expect(remove).toBeVisible()
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
+ await remove.click()
+ await page.getByRole('button',{name:'Save changes'}).click()
+ await expect(page.getByRole('button',{name:'Create new'})).toBeVisible()
+ expect(body).toMatchObject({categoryId:'c',stock:8,imageIds:[],variants:[{isDefault:true,isActive:true}]})
+})

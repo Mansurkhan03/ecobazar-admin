@@ -1,9 +1,9 @@
 <script setup>
-import { usePagination } from "./pagination";
-import PageControls from "./PageControls.vue";
+import { usePagination } from "./shared/composables/usePagination";
+import PageControls from "./shared/components/PageControls.vue";
 import { computed, ref } from "vue";
 import { can, request } from "./api";
-import StockAdjustment from "./StockAdjustment.vue";
+import StockAdjustment from "./features/products/components/StockAdjustment.vue";
 const tab = ref("low-stock"),
   lowStock = ref(null),
   filters = ref({}),

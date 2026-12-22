@@ -1,7 +1,7 @@
 <script setup>
 import { ref, onMounted } from "vue";
 import { request, amount, itemPath } from "./api";
-import { useRecordNavigation } from "./recordNavigation";
+import { useRecordNavigation } from "./shared/composables/useRecordNavigation";
 const { resource, id, creating } = defineProps({
   resource: String,
   id: String,

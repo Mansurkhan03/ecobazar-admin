@@ -1,5 +1,5 @@
 <script setup>
-import { amount } from "./api";
+import { amount } from "../../../api";
 defineProps({ entries: { type: Array, default: () => [] } });
 const states = {
   1: "Created",

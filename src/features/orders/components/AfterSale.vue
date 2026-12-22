@@ -1,6 +1,6 @@
 <script setup>
 import { computed, reactive, ref, watch } from "vue";
-import { amount, can, session } from "./api";
+import { amount, can, session } from "../../../api";
 const props = defineProps({
   order: Object,
   busy: Boolean,

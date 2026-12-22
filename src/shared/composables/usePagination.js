@@ -1,6 +1,6 @@
 import { ref, onScopeDispose, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { request } from "./api";
+import { request } from "../../api";
 
 function lastPage(total, limit) {
   return Math.max(1, Math.ceil(total / limit));

@@ -1,6 +1,6 @@
 <script setup>
 import { ref, watch } from "vue";
-import { request } from "./api";
+import { adjustStock } from "../api";
 const props = defineProps({ variant: Object }),
   emit = defineEmits(["updated"]);
 const dialog = ref(),
@@ -26,9 +26,8 @@ async function apply() {
   busy.value = true;
   try {
     requestKey ??= crypto.randomUUID();
-    const updated = await request(
-      "/admin/variants/" + props.variant.id + "/adjust-stock",
-      "POST",
+    const updated = await adjustStock(
+      props.variant.id,
       {
         quantityDelta: delta.value,
         reason: reason.value,

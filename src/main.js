@@ -7,26 +7,31 @@ import PromoCodes from "./PromoCodes.vue";
 import Inventory from "./Inventory.vue";
 import Dashboard from "./Dashboard.vue";
 import Directory from "./Directory.vue";
-import Records from "./Records.vue";
+import Records from "./shared/components/Records.vue";
 import { schemas, titles } from "./resources";
 import "./style.css";
 const routes = [];
+const lists = {
+  dashboard: Dashboard,
+  inventory: Inventory,
+  "promo-codes": PromoCodes,
+  customers: Directory,
+  "audit-logs": Directory,
+  staff: Directory,
+  orders: () => import("./features/orders/OrderListPage.vue"),
+  returns: () => import("./features/orders/ReturnsPage.vue"),
+};
+const details = {
+  orders: () => import("./features/orders/OrderDetailPage.vue"),
+  products: () => import("./features/products/ProductEditorPage.vue"),
+};
 for (const resource of Object.keys(titles)) {
   const path = resource === "dashboard" ? "/" : "/" + resource;
-  const component =
-    resource === "dashboard"
-      ? Dashboard
-      : resource === "inventory"
-        ? Inventory
-        : resource === "promo-codes"
-          ? PromoCodes
-          : ["customers", "audit-logs", "staff"].includes(resource)
-            ? Directory
-            : Records;
-  const props =
-    component === Records || component === Directory || component === PromoCodes
-      ? { resource }
-      : false;
+  const component = lists[resource] ?? Records;
+  const props = [Records, Directory, PromoCodes].includes(component)
+    ? { resource }
+    : false;
+  const detail = details[resource] ?? component;
   const meta = { resource };
   const list = { path, name: resource, component, props, meta };
   routes.push(list);
@@ -38,17 +43,20 @@ for (const resource of Object.keys(titles)) {
     routes.push({
       path: path + "/new",
       name: resource + "-new",
-      component,
+      component: detail,
       meta,
-      props: { ...props, creating: true },
+      props: details[resource] ? false : { ...props, creating: true },
     });
   const name = resource + "-detail";
   routes.push({
     path: path + "/:id([a-zA-Z0-9_-]+)",
     name,
-    component,
+    component: detail,
     meta,
-    props: (route) => ({ ...props, id: route.params.id }),
+    props: (route) => ({
+      ...(details[resource] ? {} : props),
+      id: route.params.id,
+    }),
   });
 }
 routes.push({ path: "/:pathMatch(.*)*", redirect: "/" });

@@ -1,8 +1,8 @@
 <script setup>
-import { usePagination } from "./pagination";
-import PageControls from "./PageControls.vue";
+import { usePagination } from "./shared/composables/usePagination";
+import PageControls from "./shared/components/PageControls.vue";
 import { computed, reactive, ref } from "vue";
-import { useUnsavedChanges } from "./useUnsavedChanges";
+import { useUnsavedChanges } from "./shared/composables/useUnsavedChanges";
 import { request, session, clear, visible } from "./api";
 const { resource } = defineProps({ resource: String });
 const audit = resource === "audit-logs",
