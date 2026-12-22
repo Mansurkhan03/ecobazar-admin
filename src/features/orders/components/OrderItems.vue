@@ -1,6 +1,7 @@
-<script setup>
+<script setup lang="ts">
+import type { OrderDetail } from "../order.types";
 import { amount } from "../../../api";
-defineProps({ record: Object });
+defineProps<{ record: OrderDetail }>();
 </script>
 <template>
   <h3>Purchased items</h3>

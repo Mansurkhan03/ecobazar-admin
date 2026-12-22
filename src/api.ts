@@ -1,8 +1,15 @@
+import type { ApiError } from "./shared/api/types";
 import { reactive } from "vue";
 export const base = (import.meta.env.VITE_API_URL || "/api").replace(/\/$/, "");
+interface Staff {
+  name: string;
+  email: string;
+  roles: string[];
+  capabilities: Record<string, boolean>;
+}
 export const session = reactive({
   token: sessionStorage.getItem("admin.access") || "",
-  user: null,
+  user: null as Staff | null,
   forbidden: false,
   notice: "",
 });
@@ -15,7 +22,12 @@ export function clear(forbidden = false) {
   sessionStorage.removeItem("admin.access");
   localStorage.removeItem("admin.access");
 }
-export async function request(path, method = "GET", payload, requestKey) {
+export async function request<T = unknown>(
+  path: string,
+  method = "GET",
+  payload?: unknown,
+  requestKey?: string,
+): Promise<T> {
   const token = session.token,
     form = payload instanceof FormData;
   const { signal } = sessionRequests;
@@ -47,21 +59,26 @@ export async function request(path, method = "GET", payload, requestKey) {
       {
         status: response.status,
         fields: Object.fromEntries(
-          (data?.violations || []).map((v) => [v.propertyPath, v.message]),
+          (data?.violations || []).map(
+            (v: { propertyPath: string; message: string }) => [
+              v.propertyPath,
+              v.message,
+            ],
+          ),
         ),
       },
-    );
+    ) satisfies ApiError;
   return data;
 }
-export function can(key) {
+export function can(key: string) {
   return (
     !!session.user &&
     (session.user.roles?.includes("ROLE_ADMIN") ||
       session.user.capabilities?.[key] === true)
   );
 }
-export function visible(key) {
-  const permissions = {
+export function visible(key: string) {
+  const permissions: Record<string, string> = {
     products: "catalog",
     inventory: "catalog",
     categories: "catalog",
@@ -75,7 +92,7 @@ export function visible(key) {
   return can(permissions[key] || "administration");
 }
 export async function identify() {
-  const user = await request("/me");
+  const user = await request<Staff>("/me");
   if (
     !user.roles?.includes("ROLE_ADMIN") &&
     !Object.values(user.capabilities || {}).some(Boolean)
@@ -85,9 +102,12 @@ export async function identify() {
   }
   session.user = user;
 }
-export async function login(email, password) {
+export async function login(email: string, password: string) {
   clear();
-  const { token } = await request("/auth/login", "POST", { email, password });
+  const { token } = await request<{ token: string }>("/auth/login", "POST", {
+    email,
+    password,
+  });
   if (!token) throw Error("No session returned.");
   session.token = token;
   try {
@@ -98,7 +118,7 @@ export async function login(email, password) {
   }
   sessionStorage.setItem("admin.access", token);
 }
-async function revoke(token) {
+async function revoke(token: string) {
   try {
     const response = await fetch(base + "/auth/logout", {
       method: "POST",
@@ -130,9 +150,11 @@ export async function logout() {
       "Signed out on this device. Server sign-out could not be confirmed.";
 }
 
-export const itemPath = (resource, id) =>
+export const itemPath = (resource: string, id: number | string) =>
   "/admin/" + resource + "/" + encodeURIComponent(id);
-export function amount(value, currency) {
+export function amount(value: number, currency: string) {
   const fmt = new Intl.NumberFormat(undefined, { style: "currency", currency });
-  return fmt.format(value / 10 ** fmt.resolvedOptions().maximumFractionDigits);
+  return fmt.format(
+    value / 10 ** (fmt.resolvedOptions().maximumFractionDigits ?? 2),
+  );
 }

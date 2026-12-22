@@ -3,13 +3,13 @@ import { createRouter, createWebHashHistory } from "vue-router";
 import "@fontsource/poppins/latin-400.css";
 import "@fontsource/poppins/latin-600.css";
 import App from "./App.vue";
-import PromoCodes from "./PromoCodes.vue";
-import Inventory from "./Inventory.vue";
-import Dashboard from "./Dashboard.vue";
-import Directory from "./Directory.vue";
-import Records from "./shared/components/Records.vue";
 import { schemas, titles } from "./resources";
 import "./style.css";
+const PromoCodes = () => import("./PromoCodes.vue");
+const Inventory = () => import("./Inventory.vue");
+const Dashboard = () => import("./Dashboard.vue");
+const Directory = () => import("./Directory.vue");
+const Records = () => import("./shared/components/Records.vue");
 const routes = [];
 const lists = {
   dashboard: Dashboard,
