@@ -1,4 +1,7 @@
 <script setup>
+import UiButton from "./shared/ui/UiButton.vue";
+import FormField from "./shared/ui/FormField.vue";
+import UiInput from "./shared/ui/UiInput.vue";
 import { store, loadSettings } from "./features/settings/useStoreSettings";
 onMounted(loadSettings);
 
@@ -84,22 +87,25 @@ onMounted(async () => {
       <p v-if="session.forbidden">
         Use an account with store administrator access.
       </p>
-      <label
-        >Email address<input
+      <FormField label="Email address" v-slot="{ control }"
+        ><UiInput
+          v-bind="control"
           type="email"
           required
           v-model="email"
-          autocomplete="username" /></label
-      ><label
-        >Password<input
-          required
+          autocomplete="username"
+      /></FormField>
+      <FormField label="Password" v-slot="{ control }"
+        ><UiInput
+          v-bind="control"
           type="password"
+          required
           autocomplete="current-password"
           v-model="password"
-      /></label>
+      /></FormField>
       <p role="status" v-if="session.notice">{{ session.notice }}</p>
       <p role="alert" v-if="error">{{ error }}</p>
-      <button :disabled="busy">Sign in</button>
+      <UiButton type="submit" :loading="busy">Sign in</UiButton>
     </form>
   </div>
   <div v-else class="shell">

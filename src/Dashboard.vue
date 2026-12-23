@@ -1,4 +1,5 @@
 <script setup>
+import "./features/dashboard/dashboard.css";
 import { computed, ref, onMounted } from "vue";
 import { request, amount } from "./api";
 const today = new Date(),

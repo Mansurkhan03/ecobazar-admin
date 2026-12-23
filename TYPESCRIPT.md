@@ -17,7 +17,7 @@ actions and finally the shell.
 
 | Area | Modules | Vue scripts |
 | --- | --- | --- |
-| Lists and record navigation | — | shared/components/Records.vue, Directory.vue, Inventory.vue, PromoCodes.vue, Dashboard.vue |
+| Lists and record navigation | — | shared/components/Records.vue, Inventory.vue, Dashboard.vue |
 | Order and return actions | features/orders/composables/useOrderActions.js | features/orders/components/OrderActions.vue, features/orders/components/OrderSummary.vue, features/orders/components/ShipmentEditor.vue, features/orders/components/PaymentHistory.vue, features/orders/components/AfterSale.vue |
 | Order pages | — | features/orders/OrderListPage.vue, features/orders/OrderDetailPage.vue, features/orders/ReturnsPage.vue |
 | Shell and routing | main.js | App.vue |
@@ -30,7 +30,7 @@ produce TS2339 for `stock` on a variant or `count` on a page. If the types becom
 too broad to reject these fields, the unused directive fails the check.
 
 Run `npm run check` and `npm test` before committing. JavaScript stays enabled
-during migration. The remaining 2 modules and 14 Vue scripts are outside strict
+during migration. The remaining 2 modules and 12 Vue scripts are outside strict
 coverage until converted.
 
 ## Generated API declarations

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import "../media.css";
 import type { ProductImage } from "../product.types";
 defineProps<{ violations: Record<string, string> }>();
 const images = defineModel<ProductImage[]>({ required: true });

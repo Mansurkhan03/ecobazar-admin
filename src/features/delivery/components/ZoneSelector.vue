@@ -4,7 +4,7 @@ const zone = defineModel<number | null>({ required: true });
 const { zones, error, busy, load } = useDeliveryZones();
 </script>
 <template>
-  <select v-model="zone" :disabled="busy">
+  <select v-bind="$attrs" v-model="zone" :disabled="busy">
     <option :value="null">All zones</option>
     <option
       v-if="zone && !zones.some((z) => z.id === zone)"

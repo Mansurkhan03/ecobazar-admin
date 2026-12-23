@@ -1,0 +1,161 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+a {
+  color: inherit;
+}
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+button {
+  cursor: pointer;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--green);
+  color: white;
+  padding: 9px var(--space-md);
+  font-weight: var(--weight-strong);
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.secondary {
+  background: #ebf1ea;
+  color: #235737;
+}
+.danger {
+  background: #fff1e9;
+  color: #902f19;
+}
+input,
+select,
+textarea {
+  border: 1px solid #bacabd;
+  border-radius: 7px;
+  padding: 10px var(--space-sm);
+  background: white;
+  max-width: 100%;
+  color: inherit;
+}
+fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+label {
+  display: grid;
+  gap: 5px;
+  font-size: 0.92rem;
+}
+h1,
+h2,
+h3,
+p {
+  margin-top: 0;
+}
+h1 {
+  font-size: clamp(30px, 4vw, 48px);
+  letter-spacing: -0.05em;
+  margin-bottom: 22px;
+}
+h2 {
+  font-size: 20px;
+}
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid #b87c17;
+  outline-offset: 2px;
+}
+.toolbar,
+.actions,
+.pager {
+  display: flex;
+  gap: var(--space-sm);
+  align-items: end;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+}
+.actions,
+.pager {
+  align-items: center;
+  margin: 20px 0 0;
+}
+.card,
+.tablewrap {
+  min-width: 0;
+  max-width: 100%;
+}
+.card {
+  margin-bottom: 18px;
+}
+.muted,
+small,
+dt {
+  color: var(--muted);
+}
+.tablewrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+th,
+td {
+  padding: var(--space-sm) var(--space-xs);
+  border-bottom: 1px solid #e4ebe3;
+}
+th {
+  color: #64796a;
+  font-size: 13px;
+}
+.pill {
+  display: inline-block;
+  color: #235a39;
+  background: #e7f0e3;
+  padding: 3px 9px;
+  border-radius: 12px;
+}
+.editor {
+  max-width: 760px;
+}
+.editor fieldset {
+  display: grid;
+  gap: 14px;
+}
+.check {
+  display: flex;
+  align-items: center;
+}
+.copy {
+  white-space: pre-wrap;
+}
+[role="alert"] {
+  color: #943320;
+}
+.skip {
+  position: absolute;
+  left: -100vw;
+}
+.skip:focus {
+  left: 1rem;
+  background: white;
+}
+.pager {
+  justify-content: center;
+}
+dd {
+  margin: 0 0 var(--space-sm);
+}

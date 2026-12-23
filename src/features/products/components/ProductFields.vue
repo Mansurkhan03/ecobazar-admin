@@ -13,8 +13,8 @@ const form = defineModel<FormState>({ required: true });
     :violations="violations"
     :readonly-fields="record.id != null ? ['stock'] : []"
   >
-    <template #category
-      ><select required v-model="form.categoryId">
+    <template #category="{ control }"
+      ><select v-bind="control" required v-model="form.categoryId">
         <option disabled value="">Choose a category</option>
         <option v-for="c in options" :key="c.id" :value="c.id">
           {{ c.name }}

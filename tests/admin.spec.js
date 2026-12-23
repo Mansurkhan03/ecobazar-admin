@@ -549,3 +549,32 @@ test('store currency and brand update across admin forms',async({page})=>{
  await page.getByText('Create new').click()
  await expect(page.getByLabel('Currency code')).toHaveValue('EUR')
 })
+
+test('Escape closes the stock dialog and restores focus to its trigger',async({page})=>{
+ await setup(page,{'GET /admin/inventory/low-stock':{items:[{id:9,sku:'ABC',productName:'Apple',label:'Pack',stockQuantity:1,lowStockThreshold:3}],total:1}})
+ await page.getByRole('link',{name:/Ombor/}).click()
+ const trigger=page.getByRole('button',{name:'Adjust stock'})
+ await trigger.focus()
+ await page.keyboard.press('Enter')
+ await expect(page.getByRole('dialog')).toBeVisible()
+ await expect(page.getByLabel('Quantity change')).toBeFocused()
+ await page.keyboard.press('Escape')
+ await expect(page.getByRole('dialog')).toHaveCount(0)
+ await expect(trigger).toBeFocused()
+})
+
+test('invalid promo code stays in the form with its error description',async({page})=>{
+ await setup(page,{
+ 'GET /admin/promo-codes':{items:[],total:0},
+ 'POST /admin/promo-codes':r=>r.fulfill({status:422,json:{detail:'Fix the code',violations:[{propertyPath:'code',message:'Already used'}]}})
+ })
+ await page.getByRole('link',{name:/Promo codes/}).click()
+ await page.getByText('New promo code').click()
+ const code=page.locator('input[maxlength="64"]')
+ await code.fill('ONCE')
+ await page.getByLabel('Value (%)').fill('10')
+ await page.getByRole('button',{name:'Save promo code'}).click()
+ await expect(code).toHaveAccessibleDescription('Already used')
+ await expect(code).toHaveAttribute('aria-invalid','true')
+ await expect(code).toHaveValue('ONCE')
+})

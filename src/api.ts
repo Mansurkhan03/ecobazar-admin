@@ -2,6 +2,7 @@ import type { ApiError, ApiErrorBody } from "./shared/api/types";
 import { reactive } from "vue";
 export const base = (import.meta.env.VITE_API_URL || "/api").replace(/\/$/, "");
 interface Staff {
+  id: number;
   name: string;
   email: string;
   roles: string[];

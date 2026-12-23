@@ -1,0 +1,17 @@
+.media {
+  padding: 0;
+}
+.media li {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.media img {
+  width: 68px;
+  height: 68px;
+  object-fit: contain;
+}
+.media button {
+  font-size: 12px;
+}

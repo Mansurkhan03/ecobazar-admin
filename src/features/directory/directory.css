@@ -1,0 +1,112 @@
+.directory {
+  container-type: inline-size;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.directory {
+  .audit table {
+    table-layout: fixed;
+  }
+  .audit th:first-child,
+  .audit th:nth-child(4) {
+    width: 14%;
+  }
+  td {
+    vertical-align: top;
+  }
+  .pill {
+    max-width: 100%;
+  }
+  form,
+  .choices {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: var(--space-sm);
+    margin-bottom: 18px;
+  }
+  .audit-filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  @container (min-width: 720px) {
+    .audit-filters {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  form label {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 5px;
+    flex: 1 1 155px;
+    min-width: 0;
+  }
+  form input {
+    width: 100%;
+    min-width: 0;
+  }
+  .choices label {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  small {
+    display: block;
+  }
+  summary {
+    cursor: pointer;
+    color: #126535;
+  }
+  pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    max-width: 100%;
+    overflow-x: auto;
+    word-break: break-word;
+  }
+  @container (max-width: 680px) {
+    table,
+    tbody,
+    tr,
+    td {
+      display: block;
+    }
+    thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      clip-path: inset(50%);
+      overflow: hidden;
+    }
+    tr {
+      padding: var(--space-sm) 0;
+      border-top: 1px solid var(--border-soft);
+    }
+    td {
+      padding: 5px 0;
+      border: 0;
+    }
+    td[data-label]::before {
+      content: attr(data-label);
+      display: block;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .choices {
+      margin-bottom: 0;
+    }
+    summary {
+      padding: 11px 0;
+      font-weight: var(--weight-strong);
+    }
+  }
+  @container (max-width: 480px) {
+    form label {
+      flex-basis: 100%;
+      grid-column: 1 / -1;
+    }
+    form button {
+      flex: 1;
+    }
+  }
+}
