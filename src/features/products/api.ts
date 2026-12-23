@@ -1,20 +1,11 @@
 import type { ProductPayload } from "./productPayload";
 import { request, itemPath } from "../../api";
 import type {
-  Variant,
-  ProductRecord,
+  Product,
   ProductImage,
   CategoryOption,
   StockResult,
 } from "./product.types";
-interface Product extends ProductRecord {
-  id: number;
-  name: string;
-  price: number;
-  currency: string;
-  variants: Variant[];
-  images: ProductImage[];
-}
 export const getProduct = (id: string | number) =>
   request<Product>(itemPath("products", id));
 export const getCategories = () =>

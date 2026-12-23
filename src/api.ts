@@ -1,4 +1,4 @@
-import type { ApiError } from "./shared/api/types";
+import type { ApiError, ApiErrorBody } from "./shared/api/types";
 import { reactive } from "vue";
 export const base = (import.meta.env.VITE_API_URL || "/api").replace(/\/$/, "");
 interface Staff {
@@ -49,25 +49,22 @@ export async function request<T = unknown>(
   if (response.status === 401) clear();
   if (response.status === 403)
     throw Error("Access denied. Your role does not permit this action.");
-  if (!response.ok)
+  if (!response.ok) {
+    const failure = data as ApiErrorBody | null;
     throw Object.assign(
       Error(
-        data?.detail ||
-          data?.message ||
+        failure?.detail ||
+          failure?.message ||
           "Request failed (" + response.status + ").",
       ),
       {
         status: response.status,
         fields: Object.fromEntries(
-          (data?.violations || []).map(
-            (v: { propertyPath: string; message: string }) => [
-              v.propertyPath,
-              v.message,
-            ],
-          ),
+          (failure?.violations || []).map((v) => [v.propertyPath, v.message]),
         ),
       },
     ) satisfies ApiError;
+  }
   return data;
 }
 export function can(key: string) {

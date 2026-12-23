@@ -1,4 +1,4 @@
-import type { OrderDetail } from "./order.types";
+import type { OrderDetail, OrderReceipt } from "./order.types";
 import { itemPath, request } from "../../api";
 export const getOrder = (id: number | string) =>
   request<OrderDetail>(itemPath("orders", id));
@@ -7,7 +7,7 @@ export const transitionOrder = (
   transition: string,
   changes: Record<string, unknown>,
 ) =>
-  request<OrderDetail>(itemPath("orders", order.id) + "/transitions", "POST", {
+  request<OrderReceipt>(itemPath("orders", order.id) + "/transitions", "POST", {
     ...changes,
     transition,
     version: order.version,

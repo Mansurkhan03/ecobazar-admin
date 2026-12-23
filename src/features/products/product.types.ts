@@ -1,25 +1,10 @@
-export interface Variant {
-  id: number;
-  productId: number;
-  sku: string;
-  label: string;
-  unit: string;
-  price: number;
-  stockQuantity: number;
-  lowStockThreshold: number | null;
-  isActive: boolean;
-  isDefault: boolean;
-  sortOrder: number;
-}
+import type { Schemas } from "../../shared/api/types";
 import type { EditorRecord } from "../../resources";
-export interface ProductImage {
-  id: number;
-  url: string;
-}
-export interface CategoryOption {
-  id: number;
-  name: string;
-}
+export type Product = Schemas["AdminProduct"];
+export type Variant = Schemas["Variant"];
+export type ProductImage = Schemas["Media"];
+export type CategoryOption = Schemas["Category"];
+export type StockResult = Schemas["StockAdjustment"];
 export interface ProductRecord extends EditorRecord {
   images?: ProductImage[];
   variants?: Variant[];
@@ -32,4 +17,3 @@ export type VariantDraft = Omit<
   price?: number | "";
   stockQuantity?: number | "";
 };
-export type StockResult = Pick<Variant, "stockQuantity">;

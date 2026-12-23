@@ -3,6 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "api:generate": "node ../api/tools/openapi/generate.mjs admin",
+    "api:check": "node ../api/tools/openapi/generate.mjs --check admin",
     "dev": "vite --host 0.0.0.0 --port 5174 --strictPort",
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0",

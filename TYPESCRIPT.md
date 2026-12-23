@@ -32,3 +32,11 @@ too broad to reject these fields, the unused directive fails the check.
 Run `npm run check` and `npm test` before committing. JavaScript stays enabled
 during migration. The remaining 2 modules and 14 Vue scripts are outside strict
 coverage until converted.
+
+## Generated API declarations
+
+Use the parent recursive checkout with Node 22. Run
+`npm ci --prefix ../api/tools/openapi --ignore-scripts` from this client,
+then `npm run api:generate` and `npm run api:check`. Commit generated/shop.d.ts.
+Edit the shared OpenAPI source in `../api/docs/responses.yml` and keep local
+form drafts and error wrappers separate from response types.

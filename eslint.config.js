@@ -1,7 +1,9 @@
 import vue from "eslint-plugin-vue";
 import ts from "typescript-eslint";
 export default [
-  { ignores: ["dist/**", "node_modules/**", "test-results/**"] },
+  {
+    ignores: ["dist/**", "generated/**", "node_modules/**", "test-results/**"],
+  },
   ...ts.configs.recommended.map((config) => ({
     ...config,
     files: ["**/*.ts"],
