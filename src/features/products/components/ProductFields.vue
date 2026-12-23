@@ -1,12 +1,9 @@
-<script setup>
+<script setup lang="ts">
 import SchemaFields from "../../../shared/components/SchemaFields.vue";
-defineProps({
-  fields: Array,
-  record: Object,
-  violations: Object,
-  options: Array,
-});
-const form = defineModel({ type: Object, required: true });
+import type { FieldProps, FormState } from "../../../resources";
+import type { CategoryOption } from "../product.types";
+defineProps<FieldProps & { options: CategoryOption[] }>();
+const form = defineModel<FormState>({ required: true });
 </script>
 <template>
   <SchemaFields
@@ -16,8 +13,8 @@ const form = defineModel({ type: Object, required: true });
     :violations="violations"
     :readonly-fields="record.id != null ? ['stock'] : []"
   >
-    <template #category="{ field }"
-      ><select required v-model="form[field]">
+    <template #category
+      ><select required v-model="form.categoryId">
         <option disabled value="">Choose a category</option>
         <option v-for="c in options" :key="c.id" :value="c.id">
           {{ c.name }}

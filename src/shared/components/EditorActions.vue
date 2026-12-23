@@ -1,6 +1,6 @@
-<script setup>
-defineProps({ busy: Boolean, single: Boolean, error: String });
-const emit = defineEmits(["close"]);
+<script setup lang="ts">
+defineProps<{ busy: boolean; single?: boolean; error: string }>();
+const emit = defineEmits<{ close: [] }>();
 </script>
 <template>
   <p v-if="error" role="alert">{{ error }}</p>

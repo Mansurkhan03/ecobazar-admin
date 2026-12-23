@@ -1,11 +1,12 @@
 import { ref } from "vue";
 import { uploadImage } from "../api";
-export function useProductMedia(record) {
+import type { ProductRecord } from "../product.types";
+export function useProductMedia(record: ProductRecord) {
   const images = ref([...(record.images || [])]);
-  async function upload(files) {
+  async function upload(files: File[]) {
     for (const file of files) images.value.push(await uploadImage(file));
   }
-  function move(i, step) {
+  function move(i: number, step: -1 | 1) {
     const next = images.value.slice();
     [next[i], next[i + step]] = [next[i + step], next[i]];
     images.value = next;

@@ -1,15 +1,16 @@
-<script setup>
+<script setup lang="ts">
 import { defaultCurrency } from "../settings/useStoreSettings";
 import { ref, inject, onMounted } from "vue";
 import { useRecordNavigation } from "../../shared/composables/useRecordNavigation";
 import { useRequestState } from "../../shared/composables/useRequestState";
 import ProductForm from "./components/ProductForm.vue";
 import { getProduct } from "./api";
-const { id } = defineProps({ id: String });
+import type { ProductRecord } from "./product.types";
+const { id } = defineProps<{ id?: string }>();
 const { backToList } = useRecordNavigation("products");
-const announce = inject("announceRecordChange");
+const announce = inject<(message: string) => void>("announceRecordChange");
 const { busy, error, run } = useRequestState();
-const record = ref(null);
+const record = ref<ProductRecord | null>(null);
 function reload() {
   return run(async () => {
     record.value = id
@@ -19,7 +20,7 @@ function reload() {
 }
 onMounted(reload);
 function saved() {
-  announce("Changes saved.");
+  announce?.("Changes saved.");
   backToList();
 }
 </script>

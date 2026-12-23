@@ -1,13 +1,9 @@
-<script setup>
+<script setup lang="ts">
 import ZoneSelector from "../../features/delivery/components/ZoneSelector.vue";
-defineProps({
-  fields: Array,
-  record: Object,
-  violations: Object,
-  readonlyFields: Array,
-});
+import type { FieldProps, FormState } from "../../resources";
+defineProps<FieldProps>();
 const currencies = Intl.supportedValuesOf("currency");
-const form = defineModel({ type: Object, required: true });
+const form = defineModel<FormState>({ required: true });
 </script>
 <template>
   <template v-for="[key, label, type] in fields" :key="key"
@@ -26,7 +22,10 @@ const form = defineModel({ type: Object, required: true });
       ><input type="checkbox" v-model="form[key]" />{{ label }}</label
     ><label v-else
       >{{ label }}
-      <ZoneSelector v-if="type === 'zone'" v-model="form[key]" />
+      <ZoneSelector
+        v-if="type === 'zone' && key === 'deliveryZoneId'"
+        :model-value="form.deliveryZoneId ?? null"
+        @update:model-value="form.deliveryZoneId = $event" />
       <select v-else-if="type === 'currency'" v-model="form[key]" required>
         <option v-for="code in currencies" :key="code">{{ code }}</option>
       </select>
@@ -35,7 +34,9 @@ const form = defineModel({ type: Object, required: true });
         v-model="form[key]"
         maxlength="255" />
       <textarea
-        v-else-if="type === 'textarea'"
+        v-else-if="
+          type === 'textarea' && (key === 'description' || key === 'body')
+        "
         v-model="form[key]"
         required
         rows="5" />

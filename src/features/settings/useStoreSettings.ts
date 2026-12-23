@@ -5,8 +5,14 @@ export const store = reactive({
   currency: "",
   error: false,
 });
-let pending;
-export function updateStore({ storeName, currency }) {
+let pending: Promise<void> | null;
+export function updateStore({
+  storeName,
+  currency,
+}: {
+  storeName: string;
+  currency: string;
+}) {
   Object.assign(store, { storeName, currency, error: false });
 }
 export function loadSettings() {

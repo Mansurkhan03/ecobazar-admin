@@ -1,15 +1,20 @@
-<script setup>
+<script setup lang="ts">
 import { updateStore } from "../../features/settings/useStoreSettings";
 import { request, itemPath } from "../../api";
 import SchemaFields from "./SchemaFields.vue";
 import EditorActions from "./EditorActions.vue";
 import { useEditor } from "../composables/useEditor";
-const { resource, record } = defineProps({ resource: String, record: Object });
-const emit = defineEmits(["close", "saved"]);
+import type { Resource, EditorRecord } from "../../resources";
+const { resource, record } = defineProps<{
+  resource: Resource;
+  record: EditorRecord;
+}>();
+const emit = defineEmits<{ close: []; saved: [] }>();
 const { fields, form, busy, error, violations, save } = useEditor(
   resource,
   record,
   emit,
+  (form) => form,
 );
 const single = resource === "settings";
 function submit() {
@@ -18,12 +23,14 @@ function submit() {
       ? itemPath(resource, record.id)
       : "/admin/" + resource;
   return save(async (body) => {
-    const result = await request(
-      path,
-      single || record.id != null ? "PATCH" : "POST",
-      body,
-    );
-    if (single) updateStore({ ...body, ...result });
+    const result = await request<
+      Partial<{ storeName: string; currency: string }>
+    >(path, single || record.id != null ? "PATCH" : "POST", body);
+    if (single) {
+      const { storeName, currency } = { ...body, ...result };
+      if (typeof storeName === "string" && typeof currency === "string")
+        updateStore({ storeName, currency });
+    }
   });
 }
 </script>

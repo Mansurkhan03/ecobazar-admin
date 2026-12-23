@@ -1,6 +1,6 @@
-<script setup>
+<script setup lang="ts">
 import { useDeliveryZones } from "../composables/useDeliveryZones";
-const zone = defineModel();
+const zone = defineModel<number | null>({ required: true });
 const { zones, error, busy, load } = useDeliveryZones();
 </script>
 <template>

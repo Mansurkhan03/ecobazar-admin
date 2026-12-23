@@ -3,10 +3,19 @@ import { useEditor } from "../../../shared/composables/useEditor";
 import { getCategories, saveProduct } from "../api";
 import { productPayload } from "../productPayload";
 import { useProductMedia } from "./useProductMedia";
-export function useProductForm(record, emit) {
-  const options = ref([]);
+import type {
+  CategoryOption,
+  VariantDraft,
+  ProductRecord,
+  StockResult,
+} from "../product.types";
+export function useProductForm(
+  record: ProductRecord,
+  emit: (event: "saved") => void,
+) {
+  const options = ref<CategoryOption[]>([]);
   const { images, upload, move } = useProductMedia(record);
-  const variants = ref(
+  const variants = ref<VariantDraft[]>(
     record.variants?.map((v) => ({ ...v })) ?? [
       { isDefault: true, isActive: true },
     ],
@@ -24,11 +33,11 @@ export function useProductForm(record, emit) {
   function addVariant() {
     variants.value.push({
       isActive: true,
-      price: form.value.price,
+      price: form.value.price ?? "",
       stockQuantity: 0,
     });
   }
-  function updateStock(v, result) {
+  function updateStock(v: VariantDraft, result: StockResult) {
     v.stockQuantity = result.stockQuantity;
     if (v.isDefault) form.value.stock = result.stockQuantity;
   }
@@ -41,7 +50,7 @@ export function useProductForm(record, emit) {
     addVariant,
     updateStock,
     move,
-    uploadFiles: (files) => run(() => upload(files)),
+    uploadFiles: (files: File[]) => run(() => upload(files)),
     submit: () => save((body) => saveProduct(record.id, body)),
   };
 }

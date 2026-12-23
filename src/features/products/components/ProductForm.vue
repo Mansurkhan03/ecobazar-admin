@@ -1,11 +1,12 @@
-<script setup>
+<script setup lang="ts">
 import ProductFields from "./ProductFields.vue";
 import ProductMedia from "./ProductMedia.vue";
 import ProductVariants from "./ProductVariants.vue";
 import EditorActions from "../../../shared/components/EditorActions.vue";
 import { useProductForm } from "../composables/useProductForm";
-const { record } = defineProps({ record: Object });
-const emit = defineEmits(["saved", "close"]);
+import type { ProductRecord } from "../product.types";
+const { record } = defineProps<{ record: ProductRecord }>();
+const emit = defineEmits<{ saved: []; close: [] }>();
 const {
   fields,
   form,

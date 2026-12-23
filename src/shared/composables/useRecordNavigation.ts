@@ -1,10 +1,10 @@
 import { useRoute, useRouter } from "vue-router";
 
-export function useRecordNavigation(resource) {
+export function useRecordNavigation(resource: string) {
   const router = useRouter();
   const route = useRoute();
   const path = route.path;
-  function openRecord(id, target = resource) {
+  function openRecord(id?: string | number | null, target = resource) {
     return router.push(
       id == null
         ? { name: target + "-new" }
@@ -17,7 +17,7 @@ export function useRecordNavigation(resource) {
     if (
       typeof previous === "string" &&
       [resource, "audit-logs", "inventory", "returns"].includes(
-        router.resolve(previous).name,
+        String(router.resolve(previous).name),
       )
     ) {
       router.back();

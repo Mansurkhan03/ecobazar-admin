@@ -1,9 +1,12 @@
 <script setup lang="ts">
-import type { Variant } from "../product.types";
+import type { VariantDraft, StockResult } from "../product.types";
 import StockAdjustment from "./StockAdjustment.vue";
 defineProps<{ unit?: string; violations: Record<string, string> }>();
-const variants = defineModel<Partial<Variant>[]>({ required: true });
-const emit = defineEmits(["add", "stock"]);
+const variants = defineModel<VariantDraft[]>({ required: true });
+const emit = defineEmits<{
+  add: [];
+  stock: [variant: VariantDraft, result: StockResult];
+}>();
 </script>
 <template>
   <section>

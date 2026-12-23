@@ -1,4 +1,21 @@
 // Only these fields may be included in an edit request.
+export type Field = [
+  keyof FormState,
+  string,
+  (
+    | "checkbox"
+    | "category"
+    | "textarea"
+    | "number"
+    | "zone"
+    | "slug"
+    | "optional"
+    | "currency"
+    | "email"
+    | "tel"
+    | "payments"
+  )?,
+];
 export const schemas = {
   categories: [
     ["name", "Name"],
@@ -41,7 +58,43 @@ export const schemas = {
     ["contactPhone", "Contact phone", "tel"],
     ["paymentMethods", "Enabled payment methods", "payments"],
   ],
-};
+} satisfies Record<string, Field[]>;
+export type Resource = keyof typeof schemas;
+export interface FormState {
+  name?: string;
+  visible?: boolean;
+  categoryId?: number | "";
+  description?: string;
+  price?: number | "";
+  currency?: string;
+  stock?: number | "";
+  unit?: string;
+  published?: boolean;
+  code?: string;
+  sortOrder?: number | "";
+  isActive?: boolean;
+  fee?: number | "";
+  deliveryZoneId?: number | null;
+  enabled?: boolean;
+  slug?: string;
+  title?: string;
+  body?: string;
+  storeName?: string;
+  storeAddress?: string;
+  contactEmail?: string;
+  contactPhone?: string;
+  paymentMethods?: string[];
+}
+export interface EditorRecord extends FormState {
+  id?: number | null;
+  availablePaymentMethods?: { id: string; name: string }[];
+}
+export interface FieldProps {
+  record: EditorRecord;
+  fields: Field[];
+  violations: Record<string, string>;
+  readonlyFields?: string[];
+}
 export const titles = {
   dashboard: "Overview",
   products: "Products",

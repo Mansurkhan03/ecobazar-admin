@@ -1,16 +1,18 @@
-<script setup>
+<script setup lang="ts">
 import { ref, watch } from "vue";
 import { adjustStock } from "../api";
-const props = defineProps({ variant: Object }),
-  emit = defineEmits(["updated"]);
-const dialog = ref(),
-  delta = ref(""),
+import type { VariantDraft, StockResult } from "../product.types";
+import { requestError } from "../../../shared/requestError";
+const props = defineProps<{ variant: VariantDraft }>(),
+  emit = defineEmits<{ updated: [result: StockResult] }>();
+const dialog = ref<HTMLDialogElement>(),
+  delta = ref<number | "">(""),
   reason = ref(""),
   note = ref(""),
   error = ref(""),
   busy = ref(false),
   retry = ref(false);
-let requestKey;
+let requestKey: string | undefined;
 function resetAttempt() {
   requestKey = undefined;
   retry.value = false;
@@ -19,10 +21,10 @@ function resetAttempt() {
 watch([() => props.variant.id, delta, reason], resetAttempt);
 function close() {
   resetAttempt();
-  dialog.value.close();
+  dialog.value?.close();
 }
 async function apply() {
-  if (busy.value) return;
+  if (busy.value || !props.variant.id) return;
   busy.value = true;
   try {
     requestKey ??= crypto.randomUUID();
@@ -39,7 +41,8 @@ async function apply() {
       throw Error("Missing stock confirmation.");
     close();
     emit("updated", updated);
-  } catch (e) {
+  } catch (cause) {
+    const e = requestError(cause);
     retry.value = !e.status || e.status >= 500 || e.status === 408;
     error.value = retry.value
       ? "Stock change unconfirmed. Retry with the same details to check the result safely."
@@ -51,7 +54,7 @@ async function apply() {
 function open() {
   resetAttempt();
   delta.value = reason.value = note.value = "";
-  dialog.value.showModal();
+  dialog.value?.showModal();
 }
 </script>
 <template>
@@ -74,7 +77,7 @@ function open() {
         /></label>
         <p>
           Stock {{ variant.stockQuantity }} →
-          {{ variant.stockQuantity + Number(delta) }}
+          {{ Number(variant.stockQuantity) + Number(delta) }}
         </p>
         <label
           >Reason<select required :disabled="busy" v-model="reason">
@@ -103,7 +106,9 @@ function open() {
         <p v-if="error" role="alert">{{ error }}</p>
         <div class="actions">
           <button
-            :disabled="busy || !delta || variant.stockQuantity + delta < 0"
+            :disabled="
+              busy || !delta || Number(variant.stockQuantity) + delta < 0
+            "
           >
             {{ retry ? "Retry adjustment" : "Apply change" }}</button><button
             type="button"

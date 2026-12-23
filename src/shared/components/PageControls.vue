@@ -1,6 +1,13 @@
-<script setup>
-defineProps({ result: { type: Object, required: true } });
-defineEmits(["change"]);
+<script setup lang="ts">
+import type { Page } from "../composables/usePagination";
+defineProps<{
+  result: Pick<Page<unknown>, "page" | "limit" | "totalPages" | "total">;
+}>();
+const emit = defineEmits<{ change: [page: number, limit?: number] }>();
+function resize(event: Event) {
+  if (event.target instanceof HTMLSelectElement)
+    emit("change", 1, Number(event.target.value));
+}
 </script>
 <template>
   <p v-if="result.total === 0" role="status">
@@ -27,10 +34,7 @@ defineEmits(["change"]);
     </button>
     <label
       >Rows per page
-      <select
-        :value="result.limit"
-        @change="$emit('change', 1, Number($event.target.value))"
-      >
+      <select :value="result.limit" @change="resize">
         <option v-for="size in [20, 25, 50, 100]" :key="size" :value="size">
           {{ size }}
         </option>

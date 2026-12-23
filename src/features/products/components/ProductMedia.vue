@@ -1,8 +1,14 @@
-<script setup>
-defineProps({ violations: Object });
-const images = defineModel({ type: Array, required: true });
-const emit = defineEmits(["upload", "move"]);
-function upload(event) {
+<script setup lang="ts">
+import type { ProductImage } from "../product.types";
+defineProps<{ violations: Record<string, string> }>();
+const images = defineModel<ProductImage[]>({ required: true });
+const emit = defineEmits<{
+  upload: [files: File[]];
+  move: [index: number, step: -1 | 1];
+}>();
+function upload(event: Event) {
+  if (!(event.target instanceof HTMLInputElement) || !event.target.files)
+    return;
   const files = Array.from(event.target.files);
   event.target.value = "";
   emit("upload", files);
