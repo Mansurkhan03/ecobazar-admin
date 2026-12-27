@@ -1,4 +1,5 @@
 <script setup>
+import MonitoringPanel from "./features/dashboard/MonitoringPanel.vue";
 import "./features/dashboard/dashboard.css";
 import { computed, ref, onMounted } from "vue";
 import { request, amount } from "./api";
@@ -185,4 +186,5 @@ onMounted(load);
       </div>
     </section></template
   >
+  <MonitoringPanel />
 </template>

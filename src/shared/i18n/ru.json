@@ -384,5 +384,7 @@
   "Failed deliveries": "Не доставлено",
   "Save alerts": "Сохранить уведомления",
   "Configure the bot, chat and admin URL on the server to enable delivery.": "Для отправки настройте бот, чат и адрес админки на сервере.",
-  "Catalog changed. Preview again.": "Каталог изменился. Проверьте файл ещё раз."
+  "Catalog changed. Preview again.": "Каталог изменился. Проверьте файл ещё раз.",
+  "System events · 15 minutes": "Системные события · 15 минут",
+  "No recent incidents": "Недавних ошибок нет"
 }

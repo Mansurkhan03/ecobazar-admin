@@ -1,3 +1,4 @@
+import { releaseHeaders, report } from "./shared/monitoring";
 import { locale } from "./shared/i18n";
 import type { ApiError, ApiErrorBody } from "./shared/api/types";
 import { reactive } from "vue";
@@ -38,6 +39,7 @@ export async function request<T = unknown>(
     signal,
     cache: "no-store",
     headers: {
+      ...releaseHeaders,
       Accept: "application/json",
       "Accept-Language": locale.value,
       ...(requestKey ? { "Idempotency-Key": requestKey } : {}),
@@ -45,6 +47,9 @@ export async function request<T = unknown>(
       ...(token ? { Authorization: "Bearer " + token } : {}),
     },
     body: form ? payload : JSON.stringify(payload),
+  }).catch((error) => {
+    if (!signal.aborted) report("network");
+    throw error;
   });
   const data = await response.json().catch(() => null);
   signal.throwIfAborted();
@@ -62,6 +67,7 @@ export async function request<T = unknown>(
       ),
       {
         status: response.status,
+        requestId: response.headers.get("X-Request-ID"),
         fields: Object.fromEntries(
           (failure?.violations || []).map((v) => [v.propertyPath, v.message]),
         ),

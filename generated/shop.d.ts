@@ -2247,6 +2247,10 @@ export interface components {
         Product: components["schemas"]["ProductBase"] & {
             category: string;
             images: string[];
+            imageSources?: ({
+                webp?: string;
+                avif?: string;
+            } | null)[];
             reviews: components["schemas"]["ReviewSummary"][];
             variantId?: number;
             variantLabel?: string;

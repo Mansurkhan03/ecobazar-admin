@@ -384,5 +384,7 @@
   "Failed deliveries": "Yuborilmagan xabarlar",
   "Save alerts": "Xabar sozlamalarini saqlash",
   "Configure the bot, chat and admin URL on the server to enable delivery.": "Xabar yuborish uchun serverda bot, chat va admin havolasini sozlang.",
-  "Catalog changed. Preview again.": "Katalog o‘zgardi. Faylni qayta tekshiring."
+  "Catalog changed. Preview again.": "Katalog o‘zgardi. Faylni qayta tekshiring.",
+  "System events · 15 minutes": "Tizim hodisalari · 15 daqiqa",
+  "No recent incidents": "So‘nggi xatolar yo‘q"
 }

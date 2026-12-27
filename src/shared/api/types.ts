@@ -6,5 +6,6 @@ export type PaginatedResponse<T> = Omit<Schemas["Page"], "items"> & {
 };
 export interface ApiError extends Error {
   status: number;
+  requestId?: string | null;
   fields: Record<string, string>;
 }

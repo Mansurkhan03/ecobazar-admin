@@ -1,3 +1,5 @@
+import { base } from "./api";
+import { monitor } from "./shared/monitoring";
 import { installLocale } from "./shared/i18n";
 import { createApp } from "vue";
 import { createRouter, createWebHashHistory } from "vue-router";
@@ -74,4 +76,5 @@ router.beforeEach((to) => {
     return { name, params: { id }, query, replace: true };
 });
 const app = createApp(App);
+monitor(app, base);
 installLocale(app).then(() => app.use(router).mount("#app"));

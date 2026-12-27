@@ -1,5 +1,7 @@
 name: Admin checks
 on: [push, pull_request]
+permissions:
+  contents: read
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -13,5 +15,9 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run build
+        env:
+          VITE_RELEASE: ${{ github.sha }}
+          VITE_API_URL: /api
       - run: npx playwright install --with-deps chromium
-      - run: npm test
+      - run: npm test -- --workers=2
+      - run: git diff --exit-code -- package-lock.json
