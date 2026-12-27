@@ -15,36 +15,38 @@ const { record, revision, busy, error, notice, reload } = detail;
 const { action, recordRefund, saveAfterSale } = useOrderActions(detail);
 </script>
 <template>
-  <p role="status" v-if="notice">{{ notice }}</p>
+  <p role="status" v-if="notice">{{ $tr(notice) }}</p>
   <p role="alert" v-if="error">
-    {{ error }}
-    <button class="secondary" @click="reload">Reload</button>
+    {{ $tr(error) }}
+    <button class="secondary" @click="reload">{{ $tr("Reload") }}</button>
   </p>
-  <p v-if="busy" role="status">Loading…</p>
+  <p v-if="busy" role="status">{{ $tr("Loading…") }}</p>
   <button v-if="error && id && !record" class="secondary" @click="backToList">
-    Back to list
+    {{ $tr("Back to list") }}
   </button>
   <section v-if="record" class="card">
-    <button class="secondary" @click="backToList">Back to list</button>
+    <button class="secondary" @click="backToList">
+      {{ $tr("Back to list") }}
+    </button>
     <h2>{{ record.number || record.id }}</h2>
-    <p class="pill">{{ record.status }}</p>
+    <p class="pill">{{ $tr(record.status) }}</p>
     <dl>
-      <dt>Customer</dt>
+      <dt>{{ $tr("Customer") }}</dt>
       <dd>{{ record.customerName }} · {{ record.customerEmail }}</dd>
-      <dt>Delivery address</dt>
+      <dt>{{ $tr("Delivery address") }}</dt>
       <dd>{{ record.address }}</dd>
-      <dt>Delivery method</dt>
+      <dt>{{ $tr("Delivery method") }}</dt>
       <dd>{{ record.deliveryMethod }}</dd>
-      <dt>Payment</dt>
+      <dt>{{ $tr("Payment") }}</dt>
       <dd>
-        {{ record.payment === "payme" ? "Payme · " : ""
-        }}{{ record.paymentStatus }}
+        {{ $tr(record.payment === "payme" ? "Payme · " : "")
+        }}{{ $tr(record.paymentStatus) }}
       </dd>
       <template v-if="record.shippedAt">
-        <dt>Shipment</dt>
+        <dt>{{ $tr("Shipment") }}</dt>
         <dd>
           {{ record.carrier }} {{ record.trackingNumber }} ·
-          {{ new Date(record.shippedAt * 1000).toLocaleString() }}
+          {{ $date(record.shippedAt * 1000, true) }}
         </dd>
       </template>
     </dl>

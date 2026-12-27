@@ -1,3 +1,4 @@
+import { tr } from "../i18n";
 import type { Ref } from "vue";
 import { onMounted, onUnmounted } from "vue";
 import { onBeforeRouteLeave, onBeforeRouteUpdate } from "vue-router";
@@ -9,7 +10,7 @@ export function useUnsavedChanges(
   function leave() {
     return (
       !busy.value &&
-      (!dirty.value || window.confirm("Discard your unsaved changes?"))
+      (!dirty.value || window.confirm(tr("Discard your unsaved changes?")))
     );
   }
   function unload(e: BeforeUnloadEvent) {

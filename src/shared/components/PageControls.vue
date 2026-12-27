@@ -11,7 +11,7 @@ function resize(event: Event) {
 </script>
 <template>
   <p v-if="result.total === 0" role="status">
-    No records found (Ma’lumot topilmadi)
+    {{ $tr("No records found") }}
   </p>
   <div v-else class="pager">
     <button
@@ -19,21 +19,22 @@ function resize(event: Event) {
       :disabled="result.page <= 1"
       @click="$emit('change', result.page - 1)"
     >
-      Previous
+      {{ $tr("Previous") }}
     </button>
     <span
-      >Page {{ result.page }} of {{ result.totalPages }} ·
-      {{ result.total }} records</span
+      >{{ $tr("Page") }} {{ $num(result.page) }} {{ $tr("of") }}
+      {{ $num(result.totalPages) }} · {{ $num(result.total) }}
+      {{ $tr("records") }}</span
     >
     <button
       type="button"
       :disabled="result.page >= result.totalPages"
       @click="$emit('change', result.page + 1)"
     >
-      Next
+      {{ $tr("Next") }}
     </button>
     <label
-      >Rows per page
+      >{{ $tr("Rows per page") }}
       <select :value="result.limit" @change="resize">
         <option v-for="size in [20, 25, 50, 100]" :key="size" :value="size">
           {{ size }}

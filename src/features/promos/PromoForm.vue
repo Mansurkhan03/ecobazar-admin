@@ -10,13 +10,14 @@ const draft = defineModel<Draft>({ required: true });
 </script>
 <template>
   <form @submit.prevent="$emit('save')">
-    <h2>{{ draft.id ? "Edit promo code" : "Create promo code" }}</h2>
+    <h2>{{ $tr(draft.id ? "Edit promo code" : "Create promo code") }}</h2>
     <p>
-      Enter amounts in minor units of {{ draft.currency || store.currency }}.
-      Leave optional fields empty for no restriction.
+      {{ $tr("Enter amounts in minor units of") }}
+      {{ draft.currency || store.currency
+      }}{{ $tr(". Leave optional fields empty for no restriction.") }}
     </p>
     <fieldset :disabled="busy">
-      <FormField label="Code" :error="errors.code" v-slot="{ control }"
+      <FormField :label="$tr('Code')" :error="errors.code" v-slot="{ control }"
         ><UiInput
           v-bind="control"
           v-model.trim="draft.code"
@@ -24,14 +25,14 @@ const draft = defineModel<Draft>({ required: true });
           maxlength="64"
       /></FormField>
       <FormField
-        label="Discount type"
+        :label="$tr('Discount type')"
         :error="errors.discountType"
         v-slot="{ control }"
       >
         <select v-bind="control" v-model="draft.discountType">
-          <option value="percentage">Percentage</option>
+          <option value="percentage">{{ $tr("Percentage") }}</option>
           <option value="fixed_amount">
-            Fixed amount · {{ draft.currency || store.currency }}
+            {{ $tr("Fixed amount ·") }} {{ draft.currency || store.currency }}
           </option>
         </select></FormField
       >
@@ -54,7 +55,7 @@ const draft = defineModel<Draft>({ required: true });
       /></FormField>
       <FormField
         v-if="draft.discountType === 'percentage'"
-        label="Maximum discount (minor units)"
+        :label="$tr('Maximum discount (minor units)')"
         :error="errors.maxDiscountAmount"
         v-slot="{ control }"
         ><input
@@ -88,17 +89,21 @@ const draft = defineModel<Draft>({ required: true });
           v-model="draft[key]"
           :min="key === 'expiresAt' ? draft.startsAt : undefined"
       /></FormField>
-      <label><input type="checkbox" v-model="draft.isActive" /> Active</label>
+      <label
+        ><input type="checkbox" v-model="draft.isActive" />
+        {{ $tr("Active") }}</label
+      >
     </fieldset>
     <div class="actions">
-      <UiButton type="submit" :loading="busy">Save promo code</UiButton
-      ><button
+      <UiButton type="submit" :loading="busy">{{
+        $tr("Save promo code")
+      }}</UiButton><button
         type="button"
         class="secondary"
         :disabled="busy"
         @click="$emit('cancel')"
       >
-        Cancel
+        {{ $tr("Cancel") }}
       </button>
     </div>
   </form>

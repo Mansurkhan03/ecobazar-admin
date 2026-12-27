@@ -15,7 +15,7 @@ const form = defineModel<FormState>({ required: true });
   >
     <template #category="{ control }"
       ><select v-bind="control" required v-model="form.categoryId">
-        <option disabled value="">Choose a category</option>
+        <option disabled value="">{{ $tr("Choose a category") }}</option>
         <option v-for="c in options" :key="c.id" :value="c.id">
           {{ c.name }}
         </option>

@@ -24,13 +24,17 @@ function submit() {
 </script>
 <template>
   <form @submit.prevent="submit">
-    <h3>Shipment</h3>
-    <label>Carrier<input v-model="fields.carrier" maxlength="255" /></label>
+    <h3>{{ $tr("Shipment") }}</h3>
     <label
-      >Tracking number<input v-model="fields.trackingNumber" maxlength="255"
+      >{{ $tr("Carrier") }}<input v-model="fields.carrier" maxlength="255"
     /></label>
     <label
-      >Tracking URL<input
+      >{{ $tr("Tracking number")
+      }}<input v-model="fields.trackingNumber" maxlength="255"
+    /></label>
+    <label
+      >{{ $tr("Tracking URL")
+      }}<input
         v-model="fields.trackingUrl"
         type="url"
         pattern="[Hh][Tt][Tt][Pp][Ss]?://.+"
@@ -38,10 +42,10 @@ function submit() {
         placeholder="https://"
     /></label>
     <p v-if="order.status !== 'shipped'">
-      Confirming shipment emails the customer a tracking link.
+      {{ $tr("Confirming shipment emails the customer a tracking link.") }}
     </p>
     <button :disabled="busy">
-      {{ order.status === "shipped" ? "Update tracking" : "ship" }}
+      {{ $tr(order.status === "shipped" ? "Update tracking" : "ship") }}
     </button>
   </form>
 </template>

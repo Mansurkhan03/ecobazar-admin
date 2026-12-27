@@ -1,0 +1,101 @@
+import { test, expect } from "@playwright/test";
+
+for (const [
+  lang,
+  login,
+  overview,
+  products,
+  orders,
+  inventory,
+  settings,
+  visible,
+] of [
+  [
+    "en",
+    "Admin sign in",
+    "Overview",
+    "Products",
+    "Orders",
+    "Inventory",
+    "Store settings",
+    "published",
+  ],
+  [
+    "uz",
+    "Admin paneliga kirish",
+    "Umumiy ko‘rinish",
+    "Mahsulotlar",
+    "Buyurtmalar",
+    "Ombor",
+    "Do‘kon sozlamalari",
+    "chop etilgan",
+  ],
+  [
+    "ru",
+    "Вход в панель управления",
+    "Обзор",
+    "Товары",
+    "Заказы",
+    "Склад",
+    "Настройки магазина",
+    "опубликовано",
+  ],
+]) {
+  test("admin locale " + lang, async ({ page }) => {
+    const preferences = {
+      storeName: "Shop",
+      currency: "UZS",
+      availablePaymentMethods: [],
+      paymentMethods: [],
+    };
+    const responses = {
+      settings: preferences,
+      "auth/login": { token: "session" },
+      me: { roles: ["ROLE_ADMIN"], name: "Owner" },
+      "admin/analytics": {
+        timezone: "UTC",
+        currency: "UZS",
+        netRevenue: 1234567,
+        grossRevenue: 1234567,
+        refundedAmount: 0,
+        orders: 1,
+        units: 3,
+        series: [],
+        products: [],
+      },
+      "admin/settings": preferences,
+    };
+    let language;
+    await page.route("**/api/**", (route) => {
+      const key = new URL(route.request().url()).pathname.slice(5);
+      if (key === "auth/login")
+        language = route.request().headers()["accept-language"];
+      return route.fulfill({ json: responses[key] ?? { items: [], total: 0 } });
+    });
+    await page.goto("/");
+    await page.locator("select.language").selectOption(lang);
+    await expect(page.locator("h1")).toHaveText(login);
+    await page.locator("input[type=email]").fill("owner@example.test");
+    await page.locator("input[type=password]").fill("test");
+    await page.locator("button[type=submit]").click();
+    await expect(page.locator("h1")).toHaveText(overview);
+    expect(language).toBe(lang);
+    await expect(page.locator(".metrics")).toContainText(
+      lang === "uz"
+        ? "12 345,67 soʻm"
+        : new Intl.NumberFormat(lang, {
+            style: "currency",
+            currency: "UZS",
+          }).format(12345.67),
+    );
+    await page.reload();
+    await expect(page.locator("h1")).toHaveText(overview);
+    for (const label of [orders, inventory, settings, products]) {
+      await page.getByRole("link", { name: label, exact: true }).click();
+      await expect(page.locator("h1")).toHaveText(label);
+    }
+    await expect(page.locator("option[value=published]")).toHaveText(visible);
+    await page.locator(".toolbar select").selectOption("published");
+    await expect(page.locator(".toolbar select")).toHaveValue("published");
+  });
+}

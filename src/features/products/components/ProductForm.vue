@@ -25,7 +25,7 @@ const {
 </script>
 <template>
   <form class="card editor" @submit.prevent="submit">
-    <h2>{{ record.id != null ? "Edit record" : "New record" }}</h2>
+    <h2>{{ $tr(record.id != null ? "Edit record" : "New record") }}</h2>
     <fieldset :disabled="busy">
       <ProductFields
         v-model="form"

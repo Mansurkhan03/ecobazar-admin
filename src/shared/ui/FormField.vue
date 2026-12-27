@@ -5,7 +5,7 @@ const id = useId();
 </script>
 <template>
   <label :for="id"
-    >{{ label
+    >{{ $tr(label)
     }}<slot
       :control="{
         id,
@@ -13,7 +13,7 @@ const id = useId();
         'aria-describedby': error ? id + '-error' : undefined,
       }"
     /><span v-if="error" :id="id + '-error'" role="alert">{{
-      error
+      $tr(error)
     }}</span></label
   >
 </template>

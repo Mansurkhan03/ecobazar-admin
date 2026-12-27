@@ -59,17 +59,20 @@ function open() {
 }
 </script>
 <template>
-  <button type="button" class="secondary" @click="open">Adjust stock</button>
+  <button type="button" class="secondary" @click="open">
+    {{ $tr("Adjust stock") }}
+  </button>
   <UiModal
     v-model="isOpen"
-    label="Adjust stock"
+    :label="$tr('Adjust stock')"
     :loading="busy"
     @update:model-value="resetAttempt"
   >
     <form @submit.prevent="apply">
-      <h2>Adjust stock · {{ variant.sku }}</h2>
+      <h2>{{ $tr("Adjust stock ·") }} {{ variant.sku }}</h2>
       <label
-        >Quantity change<input
+        >{{ $tr("Quantity change")
+        }}<input
           required
           :disabled="busy"
           type="number"
@@ -77,12 +80,13 @@ function open() {
           v-model.number="delta"
       /></label>
       <p>
-        Stock {{ variant.stockQuantity }} →
+        {{ $tr("Stock") }} {{ variant.stockQuantity }} →
         {{ Number(variant.stockQuantity) + Number(delta) }}
       </p>
       <label
-        >Reason<select required :disabled="busy" v-model="reason">
-          <option disabled value="">Choose reason</option>
+        >{{ $tr("Reason")
+        }}<select required :disabled="busy" v-model="reason">
+          <option disabled value="">{{ $tr("Choose reason") }}</option>
           <option
             v-for="r in [
               'manual_restock',
@@ -93,31 +97,28 @@ function open() {
             :key="r"
             :value="r"
           >
-            {{ r.replaceAll("_", " ") }}
+            {{ $tr(r.replaceAll("_", " ")) }}
           </option>
         </select></label
       >
       <label
-        >Note<textarea
-          :disabled="busy || retry"
-          v-model="note"
-          maxlength="2000"
-        />
+        >{{ $tr("Note")
+        }}<textarea :disabled="busy || retry" v-model="note" maxlength="2000" />
       </label>
-      <p v-if="error" role="alert">{{ error }}</p>
+      <p v-if="error" role="alert">{{ $tr(error) }}</p>
       <div class="actions">
         <button
           :disabled="
             busy || !delta || Number(variant.stockQuantity) + delta < 0
           "
         >
-          {{ retry ? "Retry adjustment" : "Apply change" }}</button><button
+          {{ $tr(retry ? "Retry adjustment" : "Apply change") }}</button><button
           type="button"
           class="secondary"
           :disabled="busy"
           @click="close"
         >
-          Cancel
+          {{ $tr("Cancel") }}
         </button>
       </div>
     </form>

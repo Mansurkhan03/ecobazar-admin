@@ -40,7 +40,7 @@ test('overview reports UTC collections and completed refunds, including a refund
   return route.fulfill({json:periods.shift()})
  }})
  async function amounts(gross,refunds,net){
-  for(const [key,label,value] of [['grossRevenue','Yalpi tushum',gross],['refundedAmount','Qaytarilgan pullar',refunds],['netRevenue','Sof tushum',net]]){
+  for(const [key,label,value] of [['grossRevenue','Gross revenue',gross],['refundedAmount','Completed refunds',refunds],['netRevenue','Net revenue',net]]){
    const card=page.locator('.metrics [data-metric="'+key+'"]')
    await expect(card).toContainText(label)
    await expect(card.locator('strong')).toHaveText(value)
@@ -49,7 +49,8 @@ test('overview reports UTC collections and completed refunds, including a refund
  }
  const apply=page.getByRole('button',{name:'Apply dates'})
  await amounts('UZS 100,000.00','UZS 30,000.00','UZS 70,000.00')
- await expect(page.locator('.revenue-day time')).toHaveText(day.date)
+ await expect(page.locator('.revenue-day time')).toHaveAttribute('datetime',day.date)
+ await expect(page.locator('.revenue-day time')).toHaveText('Nov 1, 2026')
  await page.setViewportSize({width:360,height:780})
  const fits=async()=>expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
  await fits()
@@ -284,7 +285,7 @@ test('inspect alerts and adjust a pack with a ledger reason',async({page})=>{
  'POST /admin/variants/9/adjust-stock':r=>{expect(r.request().postDataJSON()).toEqual({quantityDelta:4,reason:'manual_restock'});pack.stockQuantity=5;return r.fulfill({json:pack})},
  'GET /admin/inventory/movements':{items:[{...pack,quantityDelta:4,stockBefore:1,stockAfter:5,reason:'manual_restock'}],total:1}
  })
- await page.getByRole('link',{name:/Ombor/}).click()
+ await page.getByRole('link',{name:/Inventory/}).click()
  await page.getByRole('button',{name:'Adjust stock'}).click()
  await page.getByLabel('Quantity change').fill('4')
  await page.getByLabel('Reason').selectOption('manual_restock')
@@ -310,7 +311,7 @@ test('a dropped stock response reuses the UUID until success, cancellation or a 
      return route.fulfill({json:pack})
    },
  })
- await page.getByRole('link',{name:/Ombor/}).click()
+ await page.getByRole('link',{name:/Inventory/}).click()
  const open=async()=>{
    await page.getByRole('button',{name:'Adjust stock'}).click()
    await page.getByLabel('Quantity change').fill('4')
@@ -552,7 +553,7 @@ test('store currency and brand update across admin forms',async({page})=>{
 
 test('Escape closes the stock dialog and restores focus to its trigger',async({page})=>{
  await setup(page,{'GET /admin/inventory/low-stock':{items:[{id:9,sku:'ABC',productName:'Apple',label:'Pack',stockQuantity:1,lowStockThreshold:3}],total:1}})
- await page.getByRole('link',{name:/Ombor/}).click()
+ await page.getByRole('link',{name:/Inventory/}).click()
  const trigger=page.getByRole('button',{name:'Adjust stock'})
  await trigger.focus()
  await page.keyboard.press('Enter')

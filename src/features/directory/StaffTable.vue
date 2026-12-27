@@ -18,19 +18,19 @@ function toggle(row: Staff, key: string, event: Event) {
 }
 </script>
 <template>
-  <UiTable label="Staff"
+  <UiTable :label="$tr('Staff')"
     ><template #head
       ><tr>
-        <th>Account</th>
-        <th>Email</th>
-        <th>Roles</th>
-        <th>Access</th>
+        <th>{{ $tr("Account") }}</th>
+        <th>{{ $tr("Email") }}</th>
+        <th>{{ $tr("Roles") }}</th>
+        <th>{{ $tr("Access") }}</th>
       </tr></template
     >
     <tr v-for="row in rows" :key="row.id">
-      <td data-label="Account">#{{ row.id }} {{ row.name }}</td>
-      <td data-label="Email">{{ row.email }}</td>
-      <td data-label="Roles">
+      <td :data-label="$tr('Account')">#{{ row.id }} {{ row.name }}</td>
+      <td :data-label="$tr('Email')">{{ row.email }}</td>
+      <td :data-label="$tr('Roles')">
         <div class="choices">
           <label v-for="(label, key) in roles" :key="key">
             <input
@@ -40,7 +40,7 @@ function toggle(row: Staff, key: string, event: Event) {
               :disabled="
                 pending || (session.user?.id === row.id && key === 'ROLE_ADMIN')
               "
-            />{{ label }}</label
+            />{{ $tr(label) }}</label
           >
         </div>
       </td>
@@ -49,7 +49,7 @@ function toggle(row: Staff, key: string, event: Event) {
           :disabled="pending || !drafts.has(row.id)"
           @click="$emit('save', row)"
         >
-          Save roles
+          {{ $tr("Save roles") }}
         </button>
       </td>
     </tr></UiTable

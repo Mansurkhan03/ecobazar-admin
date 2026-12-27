@@ -1,4 +1,5 @@
 <script setup>
+import { tr } from "../i18n";
 import { defaultCurrency } from "../../features/settings/useStoreSettings";
 import { usePagination } from "../composables/usePagination";
 import PageControls from "./PageControls.vue";
@@ -64,7 +65,7 @@ function search() {
   changePage(1);
 }
 async function remove(r) {
-  if (!confirm("Delete " + label(r) + "?")) return;
+  if (!confirm(tr("Delete") + " " + label(r) + "?")) return;
   await run(async () => {
     await request(itemPath(resource, r.id), "DELETE");
     if (!isList) {
@@ -78,7 +79,7 @@ async function remove(r) {
 }
 async function moderate(value) {
   const r = record.value;
-  if (!confirm("Confirm " + value + "?")) return;
+  if (!confirm(tr("Confirm") + " " + tr(value) + "?")) return;
   await run(async () => {
     const path = itemPath(resource, r.id);
     try {
@@ -116,20 +117,20 @@ onMounted(() => {
 });
 </script>
 <template>
-  <p role="status" v-if="notice">{{ notice }}</p>
+  <p role="status" v-if="notice">{{ $tr(notice) }}</p>
   <p role="alert" v-if="error">
-    {{ error }}
+    {{ $tr(error) }}
     <button
       class="secondary"
       @click="reload"
       v-if="!record || record.id != null"
     >
-      Reload
+      {{ $tr("Reload") }}
     </button>
   </p>
-  <p v-if="busy" role="status">Loading…</p>
+  <p v-if="busy" role="status">{{ $tr("Loading…") }}</p>
   <button v-if="error && id && !record" class="secondary" @click="backToList">
-    Back to list
+    {{ $tr("Back to list") }}
   </button>
   <SchemaEditor
     v-if="record && schemas[resource]"
@@ -140,9 +141,11 @@ onMounted(() => {
     @close="backToList"
   />
   <section v-else-if="record" class="card">
-    <button class="secondary" @click="backToList">Back to list</button>
+    <button class="secondary" @click="backToList">
+      {{ $tr("Back to list") }}
+    </button>
     <h2>{{ label(record) }}</h2>
-    <p class="pill">{{ record.status }}</p>
+    <p class="pill">{{ $tr(record.status) }}</p>
     <p>{{ record.author }} · {{ record.rating }} / 5</p>
     <blockquote>{{ record.comment }}</blockquote>
     <div class="actions">
@@ -152,29 +155,31 @@ onMounted(() => {
         :disabled="busy"
         @click="moderate(d)"
       >
-        {{ d }}</button><button
+        {{ $tr(d) }}</button><button
         v-if="record.canDelete"
         class="danger"
         :disabled="busy"
         @click="remove(record)"
       >
-        Delete review
+        {{ $tr("Delete review") }}
       </button>
     </div>
   </section>
   <template v-else-if="isList"
     ><form class="toolbar" @submit.prevent="search">
       <label
-        >Search<input
+        >{{ $tr("Search")
+        }}<input
           v-model="q"
           type="search"
-          placeholder="Search records" /></label
+          :placeholder="$tr('Search records')" /></label
       ><label v-if="states"
-        >Status<select v-model="status">
-          <option value="">All statuses</option>
-          <option v-for="s in states" :key="s">{{ s }}</option>
+        >{{ $tr("Status")
+        }}<select v-model="status">
+          <option value="">{{ $tr("All statuses") }}</option>
+          <option v-for="s in states" :key="s" :value="s">{{ $tr(s) }}</option>
         </select></label
-      ><button :disabled="busy">Search</button
+      ><button :disabled="busy">{{ $tr("Search") }}</button
       ><button
         v-if="schemas[resource]"
         class="secondary"
@@ -182,18 +187,18 @@ onMounted(() => {
         :disabled="busy"
         @click="openRecord()"
       >
-        Create new
+        {{ $tr("Create new") }}
       </button>
     </form>
     <div class="card tablewrap" v-if="!busy && !error && result?.items.length">
       <table>
         <thead>
           <tr>
-            <th>{{ heading }}</th>
-            <th>Status</th>
-            <th v-if="resource === 'products'">Stock</th>
-            <th v-if="resource === 'reviews'">Rating</th>
-            <th>Actions</th>
+            <th>{{ $tr(heading) }}</th>
+            <th>{{ $tr("Status") }}</th>
+            <th v-if="resource === 'products'">{{ $tr("Stock") }}</th>
+            <th v-if="resource === 'reviews'">{{ $tr("Rating") }}</th>
+            <th>{{ $tr("Actions") }}</th>
           </tr>
         </thead>
         <tbody>
@@ -206,15 +211,15 @@ onMounted(() => {
               <slot name="suffix" :row="r" />
             </td>
             <td>
-              <span class="pill">{{ stateOf(r) }}</span>
+              <span class="pill">{{ $tr(stateOf(r)) }}</span>
             </td>
             <td v-if="resource === 'products'">
               <template v-if="r.variants?.length > 1"
                 ><div v-for="v in r.variants" :key="v.id">
-                  {{ v.label }} · {{ v.stockQuantity }}
-                  <small v-if="!v.isActive">Inactive</small>
+                  {{ v.label }} · {{ $num(v.stockQuantity) }}
+                  <small v-if="!v.isActive">{{ $tr("Inactive") }}</small>
                 </div></template
-              ><template v-else>{{ r.stock }}</template>
+              ><template v-else>{{ $num(r.stock) }}</template>
             </td>
             <td v-if="resource === 'reviews'">{{ r.rating }} / 5</td>
             <td>
@@ -223,7 +228,7 @@ onMounted(() => {
                 :disabled="busy"
                 @click="openRecord(r[detailKey], detailTarget)"
               >
-                {{ schemas[resource] ? "Edit" : "View" }}
+                {{ $tr(schemas[resource] ? "Edit" : "View") }}
               </button>
               <button
                 v-if="r.canDelete && schemas[resource]"
@@ -231,7 +236,7 @@ onMounted(() => {
                 :disabled="busy"
                 @click="remove(r)"
               >
-                Delete
+                {{ $tr("Delete") }}
               </button>
             </td>
           </tr>

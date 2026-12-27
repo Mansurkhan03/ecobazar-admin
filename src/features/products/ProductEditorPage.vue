@@ -25,10 +25,13 @@ function saved() {
 }
 </script>
 <template>
-  <p v-if="busy" role="status">Loading…</p>
+  <p v-if="busy" role="status">{{ $tr("Loading…") }}</p>
   <p v-if="error" role="alert">
-    {{ error }} <button class="secondary" @click="reload">Reload</button>
-    <button class="secondary" @click="backToList">Back to list</button>
+    {{ $tr(error) }}
+    <button class="secondary" @click="reload">{{ $tr("Reload") }}</button>
+    <button class="secondary" @click="backToList">
+      {{ $tr("Back to list") }}
+    </button>
   </p>
   <ProductForm
     v-if="record"

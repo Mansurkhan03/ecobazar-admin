@@ -15,22 +15,22 @@ const form = defineModel<FormState>({ required: true });
 <template>
   <template v-for="[key, label, type] in fields" :key="key"
     ><label v-if="type === 'payments'"
-      >{{ label
+      >{{ $tr(label)
       }}<select v-bind="describe(key)" multiple v-model="form[key]">
         <option
           v-for="p in record.availablePaymentMethods"
           :key="p.id"
           :value="p.id"
         >
-          {{ p.name }}
+          {{ $tr(p.name) }}
         </option>
       </select></label
     ><label v-else-if="type === 'checkbox'" class="check"
       ><input v-bind="describe(key)" type="checkbox" v-model="form[key]" />{{
-        label
+        $tr(label)
       }}</label
     ><label v-else
-      >{{ label }}
+      >{{ $tr(label) }}
       <ZoneSelector
         v-bind="describe(key)"
         v-if="type === 'zone' && key === 'deliveryZoneId'"
@@ -70,8 +70,9 @@ const form = defineModel<FormState>({ required: true });
         <option
           v-for="slug in ['contact', 'faq', 'delivery', 'returns', 'privacy']"
           :key="slug"
+          :value="slug"
         >
-          {{ slug }}
+          {{ $tr(slug) }}
         </option>
       </select>
       <input
@@ -90,7 +91,7 @@ const form = defineModel<FormState>({ required: true });
         required
         :pattern="key === 'currency' ? '[A-Z]{3}' : undefined" /></label
     ><small :id="prefix + '-' + key" role="alert" v-if="violations[key]">{{
-      violations[key]
+      $tr(violations[key])
     }}</small></template
   >
 </template>

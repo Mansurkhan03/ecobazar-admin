@@ -60,19 +60,17 @@ start();
             to: 'To (UTC)',
           }"
           :key="key"
-          >{{ label
+          >{{ $tr(label)
           }}<input
             v-model.trim="filters[key]"
             :type="['from', 'to'].includes(key) ? 'date' : 'text'"
         /></label>
       </template>
       <label v-else
-        >Find account by exact email<input
-          type="email"
-          v-model.trim="filters.email"
+        >{{ $tr("Find account by exact email")
+        }}<input type="email" v-model.trim="filters.email"
       /></label>
-      <button :disabled="pending">Search</button
-      ><button
+      <button :disabled="pending">{{ $tr("Search") }}</button><button
         type="button"
         class="secondary"
         :disabled="pending"
@@ -81,22 +79,25 @@ start();
           load();
         "
       >
-        Reset
+        {{ $tr("Reset") }}
       </button>
     </form>
     <p v-if="staff">
-      Search an existing account to grant its first role. Saving a role change
-      signs that account out.
+      {{
+        $tr(
+          "Search an existing account to grant its first role. Saving a role change signs that account out.",
+        )
+      }}
     </p>
     <p role="alert" v-if="error">
-      {{ error }}
+      {{ $tr(error) }}
       <button class="secondary" :disabled="pending" @click="load()">
-        Reload
+        {{ $tr("Reload") }}
       </button>
     </p>
-    <p role="alert" v-if="saveError">{{ saveError }}</p>
-    <p role="status" v-if="message">{{ message }}</p>
-    <p v-if="busy" role="status">Loading…</p>
+    <p role="alert" v-if="saveError">{{ $tr(saveError) }}</p>
+    <p role="status" v-if="message">{{ $tr(message) }}</p>
+    <p v-if="busy" role="status">{{ $tr("Loading…") }}</p>
     <template v-else-if="result && !error">
       <template v-if="result.items.length">
         <AuditTable v-if="audit" :rows="entries" />

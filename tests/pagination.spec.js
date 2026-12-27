@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 
 const next = (page) => page.getByRole("button", { name: "Next", exact: true });
 const rows = (page) => page.locator("tbody tr");
-const empty = "No records found (Ma’lumot topilmadi)";
+const empty = "No records found";
 const categories = Array.from({ length: 21 }, (_, i) => ({
   id: i + 1,
   name: "Category " + (i + 1),

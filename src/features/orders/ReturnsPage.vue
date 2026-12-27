@@ -7,6 +7,8 @@ import Records from "../../shared/components/Records.vue";
     resource="returns"
     detail-key="orderId"
     detail-target="orders"
-    ><template #suffix="{ row }"> · Return #{{ row.id }}</template></Records
+    ><template #suffix="{ row }">
+      {{ $tr("· Return #") }}{{ row.id }}</template
+    ></Records
   >
 </template>

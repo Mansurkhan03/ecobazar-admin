@@ -1,3 +1,4 @@
+import { tr } from "../../shared/i18n";
 import { reactive, ref, computed, type Ref } from "vue";
 import { session, clear, request } from "../../api";
 import { requestError } from "../../shared/requestError";
@@ -43,14 +44,23 @@ export function useRoleDrafts(enabled: boolean, busy: Ref<boolean>) {
     const selected = drafts.get(row.id);
     if (saving.value || busy.value || !selected) return;
     const access =
-      selected.map((key) => roles[key]).join(", ") || "customer only";
+      selected.map((key) => tr(roles[key])).join(", ") || tr("customer only");
     const ownAccount = row.id === session.user?.id;
     const warning = ownAccount
-      ? " You will be signed out and any other unsaved changes will be discarded."
+      ? " " +
+        tr(
+          "You will be signed out and any other unsaved changes will be discarded.",
+        )
       : "";
     if (
       !confirm(
-        "Change access for " + row.email + " to " + access + "?" + warning,
+        tr("Change access for") +
+          " " +
+          row.email +
+          " → " +
+          access +
+          "?" +
+          warning,
       )
     )
       return;
@@ -66,7 +76,7 @@ export function useRoleDrafts(enabled: boolean, busy: Ref<boolean>) {
         clear();
         return;
       }
-      message.value = "Saved access for " + row.email;
+      message.value = tr("Saved access for") + " " + row.email;
     } catch (e) {
       saveError.value = requestError(e).message;
     } finally {

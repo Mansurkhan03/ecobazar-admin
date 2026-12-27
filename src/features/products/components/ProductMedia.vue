@@ -17,7 +17,7 @@ function upload(event: Event) {
 </script>
 <template>
   <section>
-    <h3>Product images</h3>
+    <h3>{{ $tr("Product images") }}</h3>
     <ol class="media">
       <li v-for="(image, i) in images" :key="image.id">
         <img :src="image.url" :alt="'Product preview ' + (i + 1)" /><button
@@ -25,27 +25,33 @@ function upload(event: Event) {
           :disabled="!i"
           @click="emit('move', i, -1)"
         >
-          Earlier</button
+          {{ $tr("Earlier") }}</button
         ><button
           type="button"
           :disabled="i === images.length - 1"
           @click="emit('move', i, 1)"
         >
-          Later</button
-        ><button type="button" @click="images.splice(i, 1)">Remove</button>
+          {{ $tr("Later") }}</button
+        ><button type="button" @click="images.splice(i, 1)">
+          {{ $tr("Remove") }}
+        </button>
       </li>
     </ol>
     <label
-      >Add images<input
+      >{{ $tr("Add images")
+      }}<input
         type="file"
         accept="image/jpeg,image/png,image/webp"
         multiple
         @change="upload"
     /></label>
     <p>
-      Replace an image by adding its replacement, moving it into position and
-      removing the original before saving.
+      {{
+        $tr(
+          "Replace an image by adding its replacement, moving it into position and removing the original before saving.",
+        )
+      }}
     </p>
-    <small role="alert">{{ violations.imageIds }}</small>
+    <small role="alert">{{ $tr(violations.imageIds) }}</small>
   </section>
 </template>

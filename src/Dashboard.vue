@@ -14,22 +14,22 @@ const iso = (d) => d.toISOString().slice(0, 10),
 const financials = [
   {
     key: "netRevenue",
-    label: "Sof tushum",
-    title: "Net revenue",
+    label: "Net revenue",
+
     short: "Net",
     hint: "Gross revenue less completed refunds. A negative value means refunds exceeded collections.",
   },
   {
     key: "grossRevenue",
-    label: "Yalpi tushum",
-    title: "Gross revenue",
+    label: "Gross revenue",
+
     short: "Gross",
     hint: "Payments collected after discounts, including delivery, before refunds.",
   },
   {
     key: "refundedAmount",
-    label: "Qaytarilgan pullar",
-    title: "Completed refunds",
+    label: "Completed refunds",
+
     short: "Refunds",
     hint: "Completed on these dates, including refunds for earlier sales.",
   },
@@ -82,13 +82,16 @@ onMounted(load);
 </script>
 <template>
   <form class="toolbar" @submit.prevent="load">
-    <label>From<input type="date" required v-model="from" :max="to" /></label
+    <label
+      >{{ $tr("From")
+      }}<input type="date" required v-model="from" :max="to" /></label
     ><label
-      >Through<input type="date" required v-model="to" :min="from" /></label
-    ><button :disabled="busy">Apply dates</button>
+      >{{ $tr("Through")
+      }}<input type="date" required v-model="to" :min="from" /></label
+    ><button :disabled="busy">{{ $tr("Apply dates") }}</button>
   </form>
-  <p role="status" v-if="busy">Loading overview…</p>
-  <p role="alert" v-if="error">{{ error }}</p>
+  <p role="status" v-if="busy">{{ $tr("Loading overview…") }}</p>
+  <p role="alert" v-if="error">{{ $tr(error) }}</p>
   <template v-if="data"
     ><p class="muted">{{ data.timezone }} · {{ data.currency }}</p>
     <div class="metrics">
@@ -96,37 +99,47 @@ onMounted(load);
         v-for="metric in financials"
         :key="metric.key"
         :data-metric="metric.key"
-        :title="metric.hint"
+        :title="$tr(metric.hint)"
       >
-        <span>{{ metric.label }}</span>
-        <small>{{ metric.title }}</small>
+        <span>{{ $tr(metric.label) }}</span>
+
         <strong>{{ amount(data[metric.key], data.currency) }}</strong>
       </article>
       <article data-metric="orders">
-        <small>Orders</small><strong>{{ data.orders }}</strong>
+        <small>{{ $tr("Orders") }}</small><strong>{{
+          $num(data.orders)
+        }}</strong>
       </article>
       <article data-metric="units">
-        <small>Units sold</small><strong>{{ data.units }}</strong>
+        <small>{{ $tr("Units sold") }}</small><strong>{{
+          $num(data.units)
+        }}</strong>
       </article>
     </div>
     <section class="card" aria-labelledby="revenue-title">
-      <h2 id="revenue-title">Revenue by date</h2>
+      <h2 id="revenue-title">{{ $tr("Revenue by date") }}</h2>
       <p class="muted">
-        Net revenue is gross collections minus refunds completed on each
-        {{ data.timezone }} date.
+        {{
+          $tr(
+            "Net revenue is gross collections minus completed refunds for each day.",
+          )
+        }}
+        ({{ data.timezone }})
       </p>
-      <p v-if="!data.series.length">No activity in this period.</p>
+      <p v-if="!data.series.length">{{ $tr("No activity in this period.") }}</p>
       <div class="revenue-day" v-for="day in data.series" :key="day.date">
-        <time :datetime="day.date">{{ day.date }}</time>
+        <time :datetime="day.date">{{ $date(day.date) }}</time>
         <div
           v-for="metric in financials"
           :key="metric.key"
           class="chart-row"
           :data-metric="metric.key"
           :class="{ negative: day[metric.key] < 0 }"
-          :title="metric.title + ' · ' + amount(day[metric.key], data.currency)"
+          :title="
+            $tr(metric.label) + ' · ' + amount(day[metric.key], data.currency)
+          "
         >
-          <span>{{ metric.short }}</span>
+          <span>{{ $tr(metric.short) }}</span>
           <div class="track" aria-hidden="true">
             <i :style="bar(day[metric.key])" />
             <span
@@ -147,16 +160,16 @@ onMounted(load);
       :key="key"
       class="card"
     >
-      <h2>{{ heading }}</h2>
+      <h2>{{ $tr(heading) }}</h2>
       <p v-if="!(key === 'units' ? data.products : data.series).length">
-        No sales in this period.
+        {{ $tr("No sales in this period.") }}
       </p>
       <div
         class="chart-row"
         v-for="r in key === 'units' ? data.products : data.series"
         :key="r.id || r.date"
       >
-        <span>{{ r.name || r.date }}</span>
+        <span>{{ r.name || $date(r.date) }}</span>
         <div class="track">
           <i
             :style="{
@@ -168,7 +181,7 @@ onMounted(load);
             }"
           />
         </div>
-        <b>{{ r[key] }}</b>
+        <b>{{ $num(r[key]) }}</b>
       </div>
     </section></template
   >

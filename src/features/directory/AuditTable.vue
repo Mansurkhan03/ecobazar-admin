@@ -33,18 +33,18 @@ function auditTarget(row: AuditEntry) {
 }
 </script>
 <template>
-  <UiTable label="Audit" class="audit"
+  <UiTable :label="$tr('Audit')" class="audit"
     ><template #head
       ><tr>
-        <th>Time (UTC)</th>
-        <th>Actor</th>
-        <th>Action</th>
-        <th>Entity</th>
-        <th>Changes</th>
+        <th>{{ $tr("Time (UTC)") }}</th>
+        <th>{{ $tr("Actor") }}</th>
+        <th>{{ $tr("Action") }}</th>
+        <th>{{ $tr("Entity") }}</th>
+        <th>{{ $tr("Changes") }}</th>
       </tr></template
     >
     <tr v-for="{ row, target } in entries" :key="row.id">
-      <td data-label="Time (UTC)">
+      <td :data-label="$tr('Time (UTC)')">
         {{
           new Date(row.createdAt * 1000)
             .toISOString()
@@ -52,19 +52,19 @@ function auditTarget(row: AuditEntry) {
             .slice(0, 19)
         }}
       </td>
-      <td data-label="Actor">
+      <td :data-label="$tr('Actor')">
         {{ row.actor.email
         }}<small>{{
           row.actor.roles
-            .map((r) => roles[r])
+            .map((r) => $tr(roles[r]))
             .filter(Boolean)
             .join(", ")
         }}</small>
       </td>
-      <td data-label="Action">
+      <td :data-label="$tr('Action')">
         <span class="pill">{{ row.action }}</span>
       </td>
-      <td data-label="Entity">
+      <td :data-label="$tr('Entity')">
         <RouterLink v-if="target" :to="target"
           >{{ row.entityType }} #{{ row.entityId }}</RouterLink
         >
@@ -72,9 +72,9 @@ function auditTarget(row: AuditEntry) {
       </td>
       <td>
         <details>
-          <summary>Before → After</summary>
+          <summary>{{ $tr("Before → After") }}</summary>
           <div v-for="(value, key) in row.changes.after" :key="key">
-            <strong>{{ key }}</strong>
+            <strong>{{ $tr(key) }}</strong>
             <pre
               >{{ JSON.stringify(row.changes.before[key]) }} → {{
                 JSON.stringify(value)

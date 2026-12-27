@@ -1,4 +1,5 @@
 <script setup>
+import { tr } from "../../../shared/i18n";
 import { computed, reactive, ref, watch } from "vue";
 import { amount, can, session } from "../../../api";
 const props = defineProps({
@@ -84,7 +85,9 @@ function transition(entry, step) {
       orderItem,
       conditionStatus,
     }));
-    if (!confirm("Confirm receipt? Only resellable items will be restocked."))
+    if (
+      !confirm(tr("Confirm receipt? Only resellable items will be restocked."))
+    )
       return;
   }
   emit("save", "/admin/returns/" + entry.id + "/transitions", "POST", body);
@@ -92,7 +95,7 @@ function transition(entry, step) {
 async function record() {
   if (props.busy || isSubmitting.value || confirmed.value || conflict.value)
     return;
-  if (!confirm("Record this refund? The store will not transfer funds."))
+  if (!confirm(tr("Record this refund? The store will not transfer funds.")))
     return;
   isSubmitting.value = true;
   refundError.value = "";
@@ -124,7 +127,7 @@ async function record() {
   }
 }
 function resolve(entry, status) {
-  if (!confirm("Mark refund #" + entry.id + " " + status + "?")) return;
+  if (!confirm(tr("Mark refund #") + entry.id + " " + tr(status) + "?")) return;
   emit("save", "/admin/refunds/" + entry.id, "PATCH", {
     status,
     providerRefundId: references[entry.id]?.trim() || undefined,
@@ -134,44 +137,49 @@ function resolve(entry, status) {
 <template>
   <section class="after">
     <template v-if="can('fulfillment')"
-      ><h3>Returns &amp; inspection</h3>
-      <p v-if="!inspections.length">No returns requested.</p>
+      ><h3>{{ $tr("Returns & inspection") }}</h3>
+      <p v-if="!inspections.length">{{ $tr("No returns requested.") }}</p>
       <article v-for="entry in inspections" :key="entry.id">
-        <strong>Return #{{ entry.id }} · {{ entry.status }}</strong>
+        <strong
+          >{{ $tr("Return #") }}{{ entry.id }} · {{ $tr(entry.status) }}</strong
+        >
         <p>
-          {{ new Date(entry.requestedAt * 1000).toLocaleString() }} ·
+          {{ $date(entry.requestedAt * 1000, true) }} ·
           {{ entry.customerNotes }}
         </p>
         <form @submit.prevent="transition(entry, 'receive')">
           <div v-for="item in entry.items" :key="item.orderItem">
             <p>
-              {{ item.quantity }} × {{ item.name }} {{ item.variantLabel }} ·
+              {{ $num(item.quantity) }} × {{ item.name }}
+              {{ item.variantLabel }} ·
               {{ item.reason }}
             </p>
             <label v-if="entry.status === 'approved'"
-              >Condition · {{ item.name }} {{ item.variantLabel }}
+              >{{ $tr("Condition ·") }} {{ item.name }} {{ item.variantLabel }}
               <select required v-model="item.conditionStatus">
-                <option disabled value="">Select condition</option>
+                <option disabled value="">{{ $tr("Select condition") }}</option>
                 <option value="resellable">
-                  Resellable (yaroqli) · add to stock
+                  {{ $tr("Resellable · add to stock") }}
                 </option>
-                <option value="damaged">Damaged · do not restock</option>
+                <option value="damaged">
+                  {{ $tr("Damaged · do not restock") }}
+                </option>
               </select>
             </label>
             <p v-else-if="entry.receivedAt">
               {{
-                item.restockedAt
-                  ? "Resellable · restocked"
-                  : "Damaged · excluded from stock"
+                $tr(
+                  item.restockedAt
+                    ? "Resellable · restocked"
+                    : "Damaged · excluded from stock",
+                )
               }}
             </p>
           </div>
           <label
             v-if="['requested', 'approved', 'received'].includes(entry.status)"
-            >Inspection notes<textarea
-              v-model="entry.inspectionNotes"
-              maxlength="2000"
-            />
+            >{{ $tr("Inspection notes")
+            }}<textarea v-model="entry.inspectionNotes" maxlength="2000" />
           </label>
           <p v-else-if="entry.inspectionNotes">{{ entry.inspectionNotes }}</p>
           <div class="actions">
@@ -181,7 +189,7 @@ function resolve(entry, status) {
                 :disabled="busy"
                 @click="transition(entry, 'approve')"
               >
-                Approve
+                {{ $tr("Approve") }}
               </button>
               <button
                 type="button"
@@ -189,11 +197,11 @@ function resolve(entry, status) {
                 :disabled="busy"
                 @click="transition(entry, 'reject')"
               >
-                Reject
+                {{ $tr("Reject") }}
               </button>
             </template>
             <button v-if="entry.status === 'approved'" :disabled="busy">
-              Mark received
+              {{ $tr("Mark received") }}
             </button>
             <button
               v-if="entry.status === 'received'"
@@ -201,89 +209,102 @@ function resolve(entry, status) {
               :disabled="busy"
               @click="transition(entry, 'complete')"
             >
-              Complete return
+              {{ $tr("Complete return") }}
             </button>
           </div>
         </form>
       </article> </template
     ><template v-if="can('refunds')"
-      ><h3>Refunds</h3>
+      ><h3>{{ $tr("Refunds") }}</h3>
       <dl>
-        <dt>Paid</dt>
+        <dt>{{ $tr("Paid") }}</dt>
         <dd>{{ amount(order.paid, order.currency) }}</dd>
-        <dt>Refunded</dt>
+        <dt>{{ $tr("Refunded") }}</dt>
         <dd>{{ amount(order.refunded, order.currency) }}</dd>
-        <dt>Pending</dt>
+        <dt>{{ $tr("Pending") }}</dt>
         <dd>{{ amount(order.pendingRefund, order.currency) }}</dd>
-        <dt>Remaining refundable</dt>
+        <dt>{{ $tr("Remaining refundable") }}</dt>
         <dd>
           {{ amount(order.remainingRefundable, order.currency) }} ·
           {{ order.remainingRefundable }}
-          {{ order.currency === "UZS" ? "tiyin" : "minor units" }}
+          {{ $tr(order.currency === "UZS" ? "tiyin" : "minor units") }}
         </dd>
       </dl>
       <article v-for="refund in order.refunds" :key="refund.id">
         <strong
-          >Refund #{{ refund.id }} · {{ refund.status }} ·
+          >{{ $tr("Refund #") }}{{ refund.id }} · {{ $tr(refund.status) }} ·
           {{ amount(refund.amount, refund.currency) }}</strong
         >
         <p>
           {{ refund.provider }} · {{ refund.reason }}
-          <span v-if="refund.returnId">· Return #{{ refund.returnId }}</span>
+          <span v-if="refund.returnId"
+            >{{ $tr("· Return #") }}{{ refund.returnId }}</span
+          >
         </p>
         <p>
-          Recorded by #{{ refund.createdBy }} ·
-          {{ new Date(refund.createdAt * 1000).toLocaleString() }}
+          {{ $tr("Recorded by #") }}{{ refund.createdBy }} ·
+          {{ $date(refund.createdAt * 1000, true) }}
         </p>
         <p v-if="refund.providerRefundId">
-          Reference · {{ refund.providerRefundId }}
+          {{ $tr("Reference ·") }} {{ refund.providerRefundId }}
         </p>
         <p v-if="refund.paymentTransactionId">
-          Merchant transaction #{{ refund.paymentTransactionId }}
+          {{ $tr("Merchant transaction #") }}{{ refund.paymentTransactionId }}
         </p>
         <form
           v-if="refund.status === 'pending'"
           @submit.prevent="resolve(refund, 'completed')"
         >
           <label v-if="!refund.providerRefundId"
-            >Settlement reference<input
+            >{{ $tr("Settlement reference")
+            }}<input
               v-model="references[refund.id]"
               :required="payme"
               maxlength="255"
           /></label>
           <div class="actions">
-            <button :disabled="busy">Mark completed</button>
+            <button :disabled="busy">{{ $tr("Mark completed") }}</button>
             <button
               type="button"
               class="secondary"
               :disabled="busy"
               @click="resolve(refund, 'failed')"
             >
-              Mark failed
+              {{ $tr("Mark failed") }}
             </button>
           </div>
         </form>
       </article>
       <p role="status" v-if="confirmed">
-        Refund recorded. Refresh the order to see the latest balance.
+        {{
+          $tr("Refund recorded. Refresh the order to see the latest balance.")
+        }}
       </p>
       <form
         v-else-if="order.remainingRefundable > 0 || retry"
         @submit.prevent="record"
       >
-        <h4>Record a refund</h4>
+        <h4>{{ $tr("Record a refund") }}</h4>
         <p>
-          Record external payments here. No funds are transferred by this form.
+          {{
+            $tr(
+              "Record external payments here. No funds are transferred by this form.",
+            )
+          }}
         </p>
         <p v-if="retry && !refundError" role="status">
-          A previous refund is unconfirmed. Check the ledger before re-entering
-          the original details or cancelling.
+          {{
+            $tr(
+              "A previous refund is unconfirmed. Check the ledger before re-entering the original details or cancelling.",
+            )
+          }}
         </p>
         <fieldset :disabled="busy || isSubmitting || conflict">
-          <legend>Refund details</legend>
+          <legend>{{ $tr("Refund details") }}</legend>
           <label
-            >Amount ({{
-              order.currency === "UZS" ? "tiyin" : "minor units"
+            >{{ $tr("Amount (")
+            }}{{
+              $tr(order.currency === "UZS" ? "tiyin" : "minor units")
             }})<input
               type="number"
               required
@@ -292,53 +313,57 @@ function resolve(entry, status) {
               v-model.number="draft.amount"
           /></label>
           <label
-            >Method<select v-model="draft.provider">
+            >{{ $tr("Method")
+            }}<select v-model="draft.provider">
               <option v-if="payme" value="payme">Payme</option>
               <template v-else
-                ><option value="cod">Cash</option>
-                <option value="manual">Manual transfer</option></template
+                ><option value="cod">{{ $tr("Cash") }}</option>
+                <option value="manual">
+                  {{ $tr("Manual transfer") }}
+                </option></template
               >
             </select></label
           >
           <label
-            >Refund status<select
+            >{{ $tr("Refund status")
+            }}<select
               :disabled="retry && !!submittedIntent"
               v-model="draft.status"
             >
-              <option value="pending">Pending</option>
-              <option value="completed">Completed</option>
-              <option value="failed">Failed</option>
+              <option value="pending">{{ $tr("Pending") }}</option>
+              <option value="completed">{{ $tr("Completed") }}</option>
+              <option value="failed">{{ $tr("Failed") }}</option>
             </select></label
           >
           <label v-if="linked.length"
-            >Linked return<select v-model="draft.returnId">
-              <option value="">Order only</option>
+            >{{ $tr("Linked return")
+            }}<select v-model="draft.returnId">
+              <option value="">{{ $tr("Order only") }}</option>
               <option v-for="r in linked" :key="r.id" :value="r.id">
-                Return #{{ r.id }}
+                {{ $tr("Return #") }}{{ r.id }}
               </option>
             </select></label
           >
           <label
-            >Refund reason<input
-              required
-              maxlength="1000"
-              v-model="draft.reason"
+            >{{ $tr("Refund reason")
+            }}<input required maxlength="1000" v-model="draft.reason"
           /></label>
           <label
-            >Provider refund reference<input
+            >{{ $tr("Provider refund reference")
+            }}<input
               maxlength="255"
               :required="payme && draft.status === 'completed'"
               :disabled="retry && !!submittedIntent"
               v-model="draft.providerRefundId"
           /></label>
         </fieldset>
-        <p role="alert" v-if="refundError">{{ refundError }}</p>
+        <p role="alert" v-if="refundError">{{ $tr(refundError) }}</p>
         <div class="actions">
           <button
             v-if="!conflict && order.remainingRefundable > 0"
             :disabled="busy || isSubmitting"
           >
-            {{ retry ? "Retry refund" : "Record refund" }}
+            {{ $tr(retry ? "Retry refund" : "Record refund") }}
           </button>
           <button
             v-if="draft.amount || draft.reason || retry || conflict"
@@ -347,7 +372,7 @@ function resolve(entry, status) {
             :disabled="busy || isSubmitting"
             @click="cancelRefund"
           >
-            {{ conflict ? "Review order" : "Cancel refund" }}
+            {{ $tr(conflict ? "Review order" : "Cancel refund") }}
           </button>
         </div>
       </form>

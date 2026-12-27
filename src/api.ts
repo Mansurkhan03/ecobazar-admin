@@ -1,3 +1,4 @@
+import { locale } from "./shared/i18n";
 import type { ApiError, ApiErrorBody } from "./shared/api/types";
 import { reactive } from "vue";
 export const base = (import.meta.env.VITE_API_URL || "/api").replace(/\/$/, "");
@@ -38,6 +39,7 @@ export async function request<T = unknown>(
     cache: "no-store",
     headers: {
       Accept: "application/json",
+      "Accept-Language": locale.value,
       ...(requestKey ? { "Idempotency-Key": requestKey } : {}),
       ...(payload && !form ? { "Content-Type": "application/json" } : {}),
       ...(token ? { Authorization: "Bearer " + token } : {}),
@@ -120,7 +122,11 @@ async function revoke(token: string) {
   try {
     const response = await fetch(base + "/auth/logout", {
       method: "POST",
-      headers: { Authorization: "Bearer " + token, Accept: "application/json" },
+      headers: {
+        Authorization: "Bearer " + token,
+        Accept: "application/json",
+        "Accept-Language": locale.value,
+      },
       keepalive: true,
       signal: AbortSignal.timeout(4000),
     });
@@ -150,9 +156,4 @@ export async function logout() {
 
 export const itemPath = (resource: string, id: number | string) =>
   "/admin/" + resource + "/" + encodeURIComponent(id);
-export function amount(value: number, currency: string) {
-  const fmt = new Intl.NumberFormat(undefined, { style: "currency", currency });
-  return fmt.format(
-    value / 10 ** (fmt.resolvedOptions().maximumFractionDigits ?? 2),
-  );
-}
+export { formatMoney as amount } from "./shared/i18n";

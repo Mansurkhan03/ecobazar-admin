@@ -20,39 +20,41 @@ function timestamp(ms) {
 }
 </script>
 <template>
-  <section aria-label="Payment transactions" class="payments">
-    <h3>Payment transactions</h3>
-    <p v-if="!entries.length">Waiting for the first Payme transaction.</p>
+  <section :aria-label="$tr('Payment transactions')" class="payments">
+    <h3>{{ $tr("Payment transactions") }}</h3>
+    <p v-if="!entries.length">
+      {{ $tr("Waiting for the first Payme transaction.") }}
+    </p>
     <article v-for="entry in entries" :key="entry.providerTransactionId">
       <strong
-        >{{ entry.provider === "payme" ? "Payme" : entry.provider }} ·
-        {{ states[entry.state] }} ({{ entry.state }})</strong
+        >{{ $tr(entry.provider === "payme" ? "Payme" : entry.provider) }} ·
+        {{ $tr(states[entry.state]) }} ({{ entry.state }})</strong
       >
       <dl>
-        <dt>Provider transaction ID</dt>
+        <dt>{{ $tr("Provider transaction ID") }}</dt>
         <dd>
           <code>{{ entry.providerTransactionId }}</code>
         </dd>
-        <dt>Merchant transaction</dt>
+        <dt>{{ $tr("Merchant transaction") }}</dt>
         <dd>{{ entry.id }}</dd>
-        <dt>Amount</dt>
+        <dt>{{ $tr("Amount") }}</dt>
         <dd>
-          {{ amount(entry.amount, entry.currency) }} · {{ entry.amount }} tiyin
-          ({{ entry.currency }})
+          {{ amount(entry.amount, entry.currency) }} · {{ entry.amount }}
+          {{ $tr("tiyin (") }}{{ entry.currency }})
         </dd>
-        <dt>Provider time</dt>
+        <dt>{{ $tr("Provider time") }}</dt>
         <dd>{{ timestamp(entry.providerTimeMs) }}</dd>
-        <dt>Created</dt>
+        <dt>{{ $tr("Created") }}</dt>
         <dd>{{ timestamp(entry.createTimeMs) }}</dd>
-        <dt>Performed</dt>
+        <dt>{{ $tr("Performed") }}</dt>
         <dd>{{ timestamp(entry.performTimeMs) }}</dd>
-        <dt>Cancelled</dt>
+        <dt>{{ $tr("Cancelled") }}</dt>
         <dd>{{ timestamp(entry.cancelTimeMs) }}</dd>
-        <dt>Cancellation reason</dt>
+        <dt>{{ $tr("Cancellation reason") }}</dt>
         <dd>
           {{
             entry.reason
-              ? reasons[entry.reason] + " (" + entry.reason + ")"
+              ? $tr(reasons[entry.reason]) + " (" + entry.reason + ")"
               : "—"
           }}
         </dd>

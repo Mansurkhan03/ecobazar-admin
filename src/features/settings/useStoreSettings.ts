@@ -1,3 +1,4 @@
+import { locale } from "../../shared/i18n";
 import { reactive } from "vue";
 import { base } from "../../api";
 export const store = reactive({
@@ -19,6 +20,7 @@ export function loadSettings() {
   if (!pending)
     pending = fetch(base + "/settings", {
       cache: "no-store",
+      headers: { "Accept-Language": locale.value },
       signal: AbortSignal.timeout(10000),
     })
       .then(async (response) => {

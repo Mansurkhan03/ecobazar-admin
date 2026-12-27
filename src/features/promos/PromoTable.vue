@@ -7,14 +7,14 @@ defineProps<{ busy: boolean; codes: Promo[] }>();
 defineEmits<{ edit: [id: number]; toggle: [row: Promo] }>();
 </script>
 <template>
-  <UiTable label="Promo codes" :loading="busy">
+  <UiTable :label="$tr('Promo codes')" :loading="busy">
     <template #head>
       <tr>
-        <th>Code</th>
-        <th>Discount</th>
-        <th>Used / limit</th>
-        <th>Status</th>
-        <th>Actions</th>
+        <th>{{ $tr("Code") }}</th>
+        <th>{{ $tr("Discount") }}</th>
+        <th>{{ $tr("Used / limit") }}</th>
+        <th>{{ $tr("Status") }}</th>
+        <th>{{ $tr("Actions") }}</th>
       </tr>
     </template>
 
@@ -23,31 +23,35 @@ defineEmits<{ edit: [id: number]; toggle: [row: Promo] }>();
       <td>
         {{
           row.discountType === "percentage"
-            ? row.discountValue + "%"
+            ? $num(row.discountValue) + "%"
             : row.currency || store.currency
               ? amount(row.discountValue, row.currency || store.currency)
               : "—"
         }}
       </td>
-      <td>{{ row.usedCount }} / {{ row.usageLimit ?? "∞" }}</td>
+      <td>{{ $num(row.usedCount) }} / {{ $num(row.usageLimit ?? "∞") }}</td>
       <td>
         {{
-          row.currency && store.currency && row.currency !== store.currency
-            ? "Currency mismatch"
-            : row.isActive
-              ? "Active"
-              : "Inactive"
+          $tr(
+            row.currency && store.currency && row.currency !== store.currency
+              ? "Currency mismatch"
+              : row.isActive
+                ? "Active"
+                : "Inactive",
+          )
         }}
       </td>
       <td>
         <div class="actions">
-          <button :disabled="busy" @click="$emit('edit', row.id)">Edit</button>
+          <button :disabled="busy" @click="$emit('edit', row.id)">
+            {{ $tr("Edit") }}
+          </button>
           <button
             :disabled="busy"
             class="secondary"
             @click="$emit('toggle', row)"
           >
-            {{ row.isActive ? "Deactivate" : "Activate" }}
+            {{ $tr(row.isActive ? "Deactivate" : "Activate") }}
           </button>
         </div>
       </td>

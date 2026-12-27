@@ -1,4 +1,5 @@
 <script setup>
+import { tr } from "./shared/i18n";
 import { usePagination } from "./shared/composables/usePagination";
 import PageControls from "./shared/components/PageControls.vue";
 import { computed, ref } from "vue";
@@ -23,7 +24,11 @@ async function load(view = tab.value, page = 1, limit, adjustment) {
   if (busy.value) return;
   busy.value = true;
   confirmation.value = adjustment
-    ? adjustment.sku + " · Current stock: " + adjustment.stockQuantity
+    ? adjustment.sku +
+      " · " +
+      tr("Current stock:") +
+      " " +
+      adjustment.stockQuantity
     : "";
   error.value = "";
   tab.value = view;
@@ -53,8 +58,8 @@ restoreList(
     <div class="actions">
       <button
         v-for="(label, key) in {
-          'low-stock': 'Low stock · Kam qolganlar',
-          movements: 'Movement history · Kirim-chiqim tarixi',
+          'low-stock': 'Low stock',
+          movements: 'Movement history',
         }"
         :key="key"
         :class="{ secondary: tab !== key }"
@@ -62,7 +67,7 @@ restoreList(
         :disabled="busy"
         @click="load(key)"
       >
-        {{ label }}
+        {{ $tr(label) }}
       </button>
     </div>
     <form
@@ -80,44 +85,45 @@ restoreList(
           to: 'To (UTC)',
         }"
         :key="key"
-        >{{ title }}
+        >{{ $tr(title) }}
         <input
           v-model="filters[key]"
           :type="['from', 'to'].includes(key) ? 'date' : 'text'"
       /></label>
-      <button :disabled="busy">Filter</button>
+      <button :disabled="busy">{{ $tr("Filter") }}</button>
     </form>
     <p role="status" v-if="confirmation">{{ confirmation }}</p>
     <p role="alert" v-if="error">
-      {{ error }} <button class="secondary" @click="load()">Reload</button>
+      {{ $tr(error) }}
+      <button class="secondary" @click="load()">{{ $tr("Reload") }}</button>
     </p>
-    <p v-else-if="busy" role="status">Checking inventory…</p>
+    <p v-else-if="busy" role="status">{{ $tr("Checking inventory…") }}</p>
     <p v-else-if="tab === 'low-stock' && list?.total === 0">
-      No low-stock variants.
+      {{ $tr("No low-stock variants.") }}
     </p>
     <template v-else-if="list?.items.length">
       <p role="status">
-        {{ list.total }}
-        {{ tab === "low-stock" ? "variants need attention" : "movements" }}
+        {{ $num(list.total) }}
+        {{ $tr(tab === "low-stock" ? "variants need attention" : "movements") }}
       </p>
       <div class="tablewrap">
         <table>
           <thead>
             <tr>
-              <th>SKU</th>
-              <th>Product / Variant</th>
+              <th>{{ $tr("SKU") }}</th>
+              <th>{{ $tr("Product / Variant") }}</th>
               <template v-if="tab === 'low-stock'"
-                ><th>Stock</th>
-                <th>Threshold</th>
-                <th>Action</th></template
+                ><th>{{ $tr("Stock") }}</th>
+                <th>{{ $tr("Threshold") }}</th>
+                <th>{{ $tr("Action") }}</th></template
               >
               <template v-else
-                ><th>Change</th>
-                <th>Balance</th>
-                <th>Reason / Note</th>
-                <th>Reference</th>
-                <th>Actor</th>
-                <th>Date</th></template
+                ><th>{{ $tr("Change") }}</th>
+                <th>{{ $tr("Balance") }}</th>
+                <th>{{ $tr("Reason / Note") }}</th>
+                <th>{{ $tr("Reference") }}</th>
+                <th>{{ $tr("Actor") }}</th>
+                <th>{{ $tr("Date") }}</th></template
               >
             </tr>
           </thead>
@@ -137,8 +143,8 @@ restoreList(
                 · {{ row.label }}
               </td>
               <template v-if="tab === 'low-stock'"
-                ><td class="loss">{{ row.stockQuantity }}</td>
-                <td>{{ row.lowStockThreshold }}</td>
+                ><td class="loss">{{ $num(row.stockQuantity) }}</td>
+                <td>{{ $num(row.lowStockThreshold) }}</td>
                 <td>
                   <StockAdjustment
                     :variant="row"
@@ -147,10 +153,13 @@ restoreList(
               ></template>
               <template v-else
                 ><td :class="row.quantityDelta < 0 ? 'loss' : 'gain'">
-                  {{ row.quantityDelta > 0 ? "+" : "" }}{{ row.quantityDelta }}
+                  {{ row.quantityDelta > 0 ? "+" : ""
+                  }}{{ $num(row.quantityDelta) }}
                 </td>
-                <td>{{ row.stockBefore }} → {{ row.stockAfter }}</td>
-                <td>{{ row.reason }}<br />{{ row.note }}</td>
+                <td>
+                  {{ $num(row.stockBefore) }} → {{ $num(row.stockAfter) }}
+                </td>
+                <td>{{ $tr(row.reason) }}<br />{{ row.note }}</td>
                 <td>
                   <RouterLink
                     v-if="
@@ -168,10 +177,12 @@ restoreList(
                   >
                 </td>
                 <td>
-                  {{ row.createdBy ? "Admin #" + row.createdBy : "System" }}
+                  {{
+                    row.createdBy ? "Admin #" + row.createdBy : $tr("System")
+                  }}
                 </td>
                 <td>
-                  {{ new Date(row.createdAt * 1000).toLocaleString() }}
+                  {{ $date(row.createdAt * 1000, true) }}
                 </td></template
               >
             </tr>

@@ -26,7 +26,7 @@ function action(...args) {
       :disabled="busy"
       @click="action(t)"
     >
-      {{ t }}
+      {{ $tr(t) }}
     </button>
   </div>
 </template>

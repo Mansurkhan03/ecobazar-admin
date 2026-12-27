@@ -1,3 +1,4 @@
+import { tr } from "../../../shared/i18n";
 import { transitionOrder, updateReturn, submitRefund } from "../api";
 export function useOrderActions({ record, busy, error, notice, run, refresh }) {
   async function recordRefund(body, requestKey) {
@@ -20,7 +21,7 @@ export function useOrderActions({ record, busy, error, notice, run, refresh }) {
   }
   async function action(value, changes = {}) {
     const r = record.value;
-    if (busy.value || !confirm("Confirm " + value + "?")) return;
+    if (busy.value || !confirm(tr("Confirm") + " " + tr(value) + "?")) return;
     await run(async () => {
       try {
         await transitionOrder(r, value, changes);

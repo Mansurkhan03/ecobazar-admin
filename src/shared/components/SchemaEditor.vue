@@ -38,24 +38,29 @@ function submit() {
   <form class="card editor" @submit.prevent="submit">
     <h2>
       {{
-        resource === "settings"
-          ? "Store details"
-          : record.id != null
-            ? "Edit record"
-            : "New record"
+        $tr(
+          resource === "settings"
+            ? "Store details"
+            : record.id != null
+              ? "Edit record"
+              : "New record",
+        )
       }}
     </h2>
     <p v-if="resource === 'delivery'">
-      Changes apply to eligible checkout quotes. Existing orders retain their
-      recorded fees.
+      {{
+        $tr(
+          "Changes apply to eligible checkout quotes. Existing orders retain their recorded fees.",
+        )
+      }}
     </p>
     <p v-if="resource === 'settings'">
-      Enabled methods appear at checkout when eligible.
-      <strong v-if="form.currency !== record.currency"
-        >Changing currency hides incompatible products, delivery methods and
-        promotions. Prices and previous orders are not converted. Disable
-        incompatible payment methods before saving.</strong
-      >
+      {{ $tr("Enabled methods appear at checkout when eligible.") }}
+      <strong v-if="form.currency !== record.currency">{{
+        $tr(
+          "Changing currency hides incompatible products, delivery methods and promotions. Prices and previous orders are not converted. Disable incompatible payment methods before saving.",
+        )
+      }}</strong>
     </p>
     <fieldset :disabled="busy">
       <SchemaFields
@@ -65,7 +70,7 @@ function submit() {
         :violations="violations"
       />
       <section v-if="resource === 'content'">
-        <h3>Storefront preview</h3>
+        <h3>{{ $tr("Storefront preview") }}</h3>
         <strong>{{ form.title }}</strong>
         <p class="copy">{{ form.body }}</p>
       </section>

@@ -1,3 +1,4 @@
+import { installLocale } from "./shared/i18n";
 import { createApp } from "vue";
 import { createRouter, createWebHashHistory } from "vue-router";
 import "@fontsource/poppins/latin-400.css";
@@ -72,4 +73,5 @@ router.beforeEach((to) => {
   )
     return { name, params: { id }, query, replace: true };
 });
-createApp(App).use(router).mount("#app");
+const app = createApp(App);
+installLocale(app).then(() => app.use(router).mount("#app"));

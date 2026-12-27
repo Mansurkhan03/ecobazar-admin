@@ -4,10 +4,10 @@ import { amount } from "../../../api";
 defineProps<{ record: OrderDetail }>();
 </script>
 <template>
-  <h3>Purchased items</h3>
+  <h3>{{ $tr("Purchased items") }}</h3>
   <ul>
     <li v-for="i in record.items" :key="i.orderItem ?? i.id">
-      {{ i.quantity }} × {{ i.name }} {{ i.variantLabel }} {{ i.sku }} ·
+      {{ $num(i.quantity) }} × {{ i.name }} {{ i.variantLabel }} {{ i.sku }} ·
       {{ amount(i.amount, record.currency) }}
     </li>
   </ul>

@@ -56,7 +56,7 @@ onMounted(() => {
 </script>
 <template>
   <section class="card">
-    <p v-if="error" role="alert">{{ error }}</p>
+    <p v-if="error" role="alert">{{ $tr(error) }}</p>
     <PromoForm
       v-if="draft"
       v-model="draft"
@@ -66,14 +66,18 @@ onMounted(() => {
       @cancel="backToList"
     />
     <template v-else-if="id">
-      <p v-if="busy" role="status">Loading…</p>
-      <button v-else @click="backToList">Back to list</button>
+      <p v-if="busy" role="status">{{ $tr("Loading…") }}</p>
+      <button v-else @click="backToList">{{ $tr("Back to list") }}</button>
     </template>
     <template v-else>
       <div class="actions">
-        <button :disabled="busy" @click="openRecord()">New promo code</button
-        ><button class="secondary" :disabled="busy" @click="refresh()">
-          Refresh
+        <button :disabled="busy" @click="openRecord()">
+          {{ $tr("New promo code") }}</button><button
+          class="secondary"
+          :disabled="busy"
+          @click="refresh()"
+        >
+          {{ $tr("Refresh") }}
         </button>
       </div>
       <PromoTable
@@ -82,7 +86,9 @@ onMounted(() => {
         @edit="openRecord"
         @toggle="(row) => refresh(() => toggleCode(row))"
       />
-      <p v-if="!busy && !codes.length && !error">No promo codes yet.</p>
+      <p v-if="!busy && !codes.length && !error">
+        {{ $tr("No promo codes yet.") }}
+      </p>
     </template>
   </section>
 </template>

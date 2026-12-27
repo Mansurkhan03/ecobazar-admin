@@ -1,4 +1,5 @@
 <script setup>
+import LanguagePicker from "./shared/i18n/LanguagePicker.vue";
 import UiButton from "./shared/ui/UiButton.vue";
 import FormField from "./shared/ui/FormField.vue";
 import UiInput from "./shared/ui/UiInput.vue";
@@ -75,19 +76,20 @@ onMounted(async () => {
 </script>
 <template>
   <p v-if="store.error">
-    Store settings unavailable.
-    <button @click="loadSettings">Retry settings</button>
+    {{ $tr("Store settings unavailable.") }}
+    <button @click="loadSettings">{{ $tr("Retry settings") }}</button>
   </p>
   <div v-if="!session.user" class="gate">
     <form @submit.prevent="signIn">
+      <LanguagePicker />
       <div class="brand">
         <img src="/leaf.svg" alt="" />{{ store.storeName }}
       </div>
-      <h1>{{ session.forbidden ? "Access denied" : "Admin sign in" }}</h1>
+      <h1>{{ $tr(session.forbidden ? "Access denied" : "Admin sign in") }}</h1>
       <p v-if="session.forbidden">
-        Use an account with store administrator access.
+        {{ $tr("Use an account with store administrator access.") }}
       </p>
-      <FormField label="Email address" v-slot="{ control }"
+      <FormField :label="$tr('Email address')" v-slot="{ control }"
         ><UiInput
           v-bind="control"
           type="email"
@@ -95,7 +97,7 @@ onMounted(async () => {
           v-model="email"
           autocomplete="username"
       /></FormField>
-      <FormField label="Password" v-slot="{ control }"
+      <FormField :label="$tr('Password')" v-slot="{ control }"
         ><UiInput
           v-bind="control"
           type="password"
@@ -103,15 +105,15 @@ onMounted(async () => {
           autocomplete="current-password"
           v-model="password"
       /></FormField>
-      <p role="status" v-if="session.notice">{{ session.notice }}</p>
-      <p role="alert" v-if="error">{{ error }}</p>
-      <UiButton type="submit" :loading="busy">Sign in</UiButton>
+      <p role="status" v-if="session.notice">{{ $tr(session.notice) }}</p>
+      <p role="alert" v-if="error">{{ $tr(error) }}</p>
+      <UiButton type="submit" :loading="busy">{{ $tr("Sign in") }}</UiButton>
     </form>
   </div>
   <div v-else class="shell">
-    <a class="skip" href="#workspace" @click.prevent="$refs.main.focus()"
-      >Skip to workspace</a
-    >
+    <a class="skip" href="#workspace" @click.prevent="$refs.main.focus()">{{
+      $tr("Skip to workspace")
+    }}</a>
     <aside :class="{ open: menu }">
       <RouterLink class="brand" to="/"
         ><img src="/leaf.svg" alt="" />{{ store.storeName }}</RouterLink
@@ -123,26 +125,29 @@ onMounted(async () => {
           :to="{ name: key }"
           :class="{ 'router-link-active': key === $route.meta.resource }"
           @click="menu = false"
-          >{{ label }}</RouterLink
+          >{{ $tr(label) }}</RouterLink
         >
       </nav>
       <button class="secondary" @click="signOut" :disabled="busy">
-        Sign out
+        {{ $tr("Sign out") }}
       </button>
     </aside>
     <main id="workspace" tabindex="-1" ref="main">
       <header>
         <button class="mobile" @click="menu = !menu" :aria-expanded="menu">
-          Menu</button
-        ><span>Store administration</span
-        ><strong>{{ session.user.name || session.user.email }}</strong>
+          {{ $tr("Menu") }}</button><span>{{
+          $tr("Store administration")
+        }}</span
+        ><LanguagePicker /><strong>{{
+          session.user.name || session.user.email
+        }}</strong>
       </header>
       <div class="workspace">
-        <h1>{{ titles[$route.meta.resource] }}</h1>
-        <p v-if="recordNotice" role="status">{{ recordNotice }}</p>
+        <h1>{{ $tr(titles[$route.meta.resource]) }}</h1>
+        <p v-if="recordNotice" role="status">{{ $tr(recordNotice) }}</p>
         <RouterView v-if="sections[$route.meta.resource]" :key="$route.path" />
         <p v-else-if="$route.name !== 'dashboard'" role="alert">
-          Access denied. Choose a section available to your role.
+          {{ $tr("Access denied. Choose a section available to your role.") }}
         </p>
       </div>
     </main>

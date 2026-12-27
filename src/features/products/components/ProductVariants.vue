@@ -10,10 +10,13 @@ const emit = defineEmits<{
 </script>
 <template>
   <section>
-    <h3>Variants</h3>
+    <h3>{{ $tr("Variants") }}</h3>
     <p>
-      The default pack uses the price and stock above. Adjustments are saved
-      immediately. Deactivate a saved pack to remove it from sale.
+      {{
+        $tr(
+          "The default pack uses the price and stock above. Adjustments are saved immediately. Deactivate a saved pack to remove it from sale.",
+        )
+      }}
     </p>
     <section
       class="variant-fields"
@@ -21,30 +24,30 @@ const emit = defineEmits<{
       :key="v.id ?? 'draft-' + index"
     >
       <strong>{{
-        v.isDefault ? "Default pack" : "Pack " + (index + 1)
+        v.isDefault ? $tr("Default pack") : $tr("Pack") + " " + (index + 1)
       }}</strong>
       <label
-        >SKU<input
+        >{{ $tr("SKU")
+        }}<input
           v-model="v.sku"
           :required="!!v.id || !v.isDefault"
-          :placeholder="v.isDefault ? 'Auto-generated' : 'APPLE-500G'"
+          :placeholder="v.isDefault ? $tr('Auto-generated') : 'APPLE-500G'"
           maxlength="100"
       /></label>
       <label
-        >Label<input
+        >{{ $tr("Label")
+        }}<input
           v-model="v.label"
           :required="!!v.id || !v.isDefault"
           :placeholder="v.isDefault ? unit : '500 g'"
       /></label>
       <label v-if="!v.isDefault"
-        >Pack price (minor units)<input
-          type="number"
-          required
-          min="0"
-          v-model.number="v.price"
+        >{{ $tr("Pack price (minor units)")
+        }}<input type="number" required min="0" v-model.number="v.price"
       /></label>
       <label v-if="!v.isDefault"
-        >Pack stock<input
+        >{{ $tr("Pack stock")
+        }}<input
           type="number"
           required
           min="0"
@@ -52,14 +55,17 @@ const emit = defineEmits<{
           :readonly="!!v.id"
       /></label>
       <label
-        >Low-stock threshold<input
+        >{{ $tr("Low-stock threshold")
+        }}<input
           type="number"
           min="0"
           v-model.number="v.lowStockThreshold"
           placeholder="5"
       /></label>
       <label class="check"
-        ><input type="checkbox" v-model="v.isActive" />Active</label
+        ><input type="checkbox" v-model="v.isActive" />{{
+          $tr("Active")
+        }}</label
       >
       <StockAdjustment
         v-if="v.id"
@@ -72,14 +78,14 @@ const emit = defineEmits<{
         class="secondary"
         @click="variants.splice(index, 1)"
       >
-        Remove pack
+        {{ $tr("Remove pack") }}
       </button>
     </section>
     <button type="button" class="secondary" @click="emit('add')">
-      Add variant
+      {{ $tr("Add variant") }}
     </button>
     <p role="alert" v-if="violations.sku || violations.label">
-      {{ violations.sku || violations.label }}
+      {{ $tr(violations.sku || violations.label) }}
     </p>
   </section>
 </template>

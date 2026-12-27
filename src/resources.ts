@@ -98,8 +98,8 @@ export interface FieldProps {
 export const titles = {
   dashboard: "Overview",
   products: "Products",
-  "promo-codes": "Promo codes · Promo-kodlar",
-  inventory: "Inventory · Ombor",
+  "promo-codes": "Promo codes",
+  inventory: "Inventory",
   categories: "Categories",
   orders: "Orders",
   returns: "Returns",
@@ -109,8 +109,8 @@ export const titles = {
   content: "Store pages",
   settings: "Store settings",
   customers: "Customers",
-  "audit-logs": "Audit log · O‘zgarishlar jurnali",
-  staff: "Staff / Roles · Xodimlar va rollar",
+  "audit-logs": "Audit log",
+  staff: "Staff / Roles",
 };
 export const filters = {
   returns: ["requested", "approved", "rejected", "received", "completed"],

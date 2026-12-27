@@ -5,14 +5,18 @@ defineProps({ record: Object });
 <template>
   <template v-if="record.promoCode">
     <p>
-      Subtotal ·
+      {{ $tr("Subtotal ·") }}
       {{ amount(record.subtotalBeforeDiscount, record.currency) }}
     </p>
     <p style="color: #117339">
-      Discount ({{ record.promoCode }}) ·
+      {{ $tr("Discount (") }}{{ record.promoCode }}) ·
       {{ amount(-record.discountAmount, record.currency) }}
     </p>
   </template>
-  <p>Delivery · {{ amount(record.deliveryFee, record.currency) }}</p>
-  <strong>Total · {{ amount(record.total, record.currency) }}</strong>
+  <p>
+    {{ $tr("Delivery ·") }} {{ amount(record.deliveryFee, record.currency) }}
+  </p>
+  <strong
+    >{{ $tr("Total ·") }} {{ amount(record.total, record.currency) }}</strong
+  >
 </template>
