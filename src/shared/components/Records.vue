@@ -1,4 +1,11 @@
 <script setup>
+import { defineAsyncComponent } from "vue";
+const CatalogTransfer = defineAsyncComponent(
+  () => import("../../features/products/CatalogTransfer.vue"),
+);
+const AlertSettings = defineAsyncComponent(
+  () => import("../../features/settings/AlertSettings.vue"),
+);
 import { tr } from "../i18n";
 import { defaultCurrency } from "../../features/settings/useStoreSettings";
 import { usePagination } from "../composables/usePagination";
@@ -117,6 +124,12 @@ onMounted(() => {
 });
 </script>
 <template>
+  <CatalogTransfer
+    v-if="isList && resource === 'products'"
+    :filters="result?.filters"
+    @saved="reload"
+  />
+  <AlertSettings v-if="resource === 'settings'" />
   <p role="status" v-if="notice">{{ $tr(notice) }}</p>
   <p role="alert" v-if="error">
     {{ $tr(error) }}
