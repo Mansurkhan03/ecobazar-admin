@@ -59,6 +59,9 @@ defineEmits<{ edit: [id: number]; toggle: [row: Promo] }>();
   </UiTable>
 </template>
 <style scoped>
+td {
+  min-width: 4.5rem;
+}
 td:first-child {
   min-width: 9rem;
   overflow-wrap: anywhere;

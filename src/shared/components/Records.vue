@@ -1,4 +1,6 @@
 <script setup>
+import CommerceTable from "./CommerceTable.vue";
+import { Search, Plus } from "@lucide/vue";
 import { defineAsyncComponent } from "vue";
 const CatalogTransfer = defineAsyncComponent(
   () => import("../../features/products/CatalogTransfer.vue"),
@@ -33,6 +35,7 @@ const record = ref(null),
   q = ref(""),
   status = ref(""),
   key = ref(0);
+const commerce = ["products", "orders"].includes(resource);
 const collection = "/admin/" + resource,
   states = filters[resource];
 const { result, loadPage, restoreList, reloadAfterDelete } = usePagination(
@@ -178,8 +181,8 @@ onMounted(() => {
       </button>
     </div>
   </section>
-  <template v-else-if="isList"
-    ><form class="toolbar" @submit.prevent="search">
+  <section v-else-if="isList" :class="{ 'card data-list': commerce }">
+    <form class="toolbar" @submit.prevent="search">
       <label
         >{{ $tr("Search")
         }}<input
@@ -192,24 +195,36 @@ onMounted(() => {
           <option value="">{{ $tr("All statuses") }}</option>
           <option v-for="s in states" :key="s" :value="s">{{ $tr(s) }}</option>
         </select></label
-      ><button :disabled="busy">{{ $tr("Search") }}</button
+      ><button :disabled="busy">
+        <Search v-if="commerce" />{{ $tr("Search") }}</button
       ><button
         v-if="schemas[resource]"
-        class="secondary"
+        :class="commerce ? 'create' : 'secondary'"
         type="button"
         :disabled="busy"
         @click="openRecord()"
       >
-        {{ $tr("Create new") }}
+        <Plus v-if="commerce" />{{ $tr("Create new") }}
       </button>
     </form>
-    <div class="card tablewrap" v-if="!busy && !error && result?.items.length">
+    <CommerceTable
+      v-if="commerce && !busy && !error && result?.items.length"
+      :products="resource === 'products'"
+      :rows="result.items"
+      :busy="busy"
+      @open="openRecord($event[detailKey], detailTarget)"
+      @remove="remove"
+    />
+    <div
+      class="card tablewrap"
+      v-else-if="!commerce && !busy && !error && result?.items.length"
+    >
       <table>
         <thead>
           <tr>
             <th>{{ $tr(heading) }}</th>
             <th>{{ $tr("Status") }}</th>
-            <th v-if="resource === 'products'">{{ $tr("Stock") }}</th>
+
             <th v-if="resource === 'reviews'">{{ $tr("Rating") }}</th>
             <th>{{ $tr("Actions") }}</th>
           </tr>
@@ -225,14 +240,6 @@ onMounted(() => {
             </td>
             <td>
               <span class="pill">{{ $tr(stateOf(r)) }}</span>
-            </td>
-            <td v-if="resource === 'products'">
-              <template v-if="r.variants?.length > 1"
-                ><div v-for="v in r.variants" :key="v.id">
-                  {{ v.label }} · {{ $num(v.stockQuantity) }}
-                  <small v-if="!v.isActive">{{ $tr("Inactive") }}</small>
-                </div></template
-              ><template v-else>{{ $num(r.stock) }}</template>
             </td>
             <td v-if="resource === 'reviews'">{{ r.rating }} / 5</td>
             <td>
@@ -260,5 +267,6 @@ onMounted(() => {
       v-if="result && !busy && !error"
       :result="result"
       @change="changePage"
-  /></template>
+    />
+  </section>
 </template>

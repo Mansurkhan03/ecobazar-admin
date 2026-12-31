@@ -1,0 +1,141 @@
+.gate {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: 1fr 1.1fr;
+  background: white;
+  color: #1c2630;
+  --green: #007c63;
+}
+.welcome,
+.login-panel {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  position: relative;
+  min-width: 0;
+}
+.welcome {
+  background: radial-gradient(ellipse at center, #20383f, #1a242f 75%);
+  color: white;
+  gap: 8px;
+  text-align: center;
+}
+.welcome svg {
+  width: min(86%, 510px);
+  margin-bottom: 14px;
+}
+.welcome .brand {
+  font-size: 32px;
+  overflow-wrap: anywhere;
+  max-width: 90%;
+}
+.welcome p {
+  color: #acc0cb;
+  letter-spacing: 0.04em;
+}
+.login-panel {
+  padding: 84px 24px;
+}
+.login-panel .language {
+  position: absolute;
+  right: 24px;
+  top: 24px;
+  border-color: #dce4e9;
+  color: #475965;
+  font-size: 14px;
+}
+.gate form {
+  width: min(100%, 390px);
+  min-width: 0;
+  display: grid;
+  gap: 20px;
+}
+.gate .login-panel .brand {
+  font-size: 19px;
+  letter-spacing: -0.5px;
+  color: var(--green);
+  overflow-wrap: anywhere;
+}
+.gate h1 {
+  font-size: clamp(25px, 3vw, 32px);
+  margin: 0 0 8px;
+  letter-spacing: -0.04em;
+}
+.gate form p {
+  margin: 0;
+  font-size: 14px;
+}
+.login-field {
+  position: relative;
+  min-width: 0;
+}
+.login-field label {
+  font-size: 13px;
+  font-weight: 600;
+  gap: 8px;
+}
+.login-field input {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #d8e0e6;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 400;
+  height: 48px;
+  padding: 0 44px;
+}
+.login-field input:focus {
+  outline: 2px solid #008368;
+  outline-offset: 1px;
+}
+.login-panel svg {
+  width: 19px;
+  height: 19px;
+  stroke-width: 1.7;
+}
+.login-field > svg {
+  position: absolute;
+  left: 15px;
+  bottom: 15px;
+  color: #748696;
+  pointer-events: none;
+}
+.reveal {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  background: transparent;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: #526170;
+  padding: 0;
+}
+.reveal:hover {
+  background: #eff6f5;
+}
+.gate button[type="submit"] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  border-radius: 10px;
+  margin-top: 6px;
+}
+.gate button[type="submit"]:hover {
+  background: #006a55;
+}
+@media (max-width: 800px) {
+  .gate {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .welcome {
+    display: none;
+  }
+  .login-panel {
+    border-top: 6px solid var(--green);
+    padding-inline: 20px;
+  }
+}

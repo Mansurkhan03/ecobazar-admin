@@ -43,7 +43,10 @@ async function load(page = 1, limit?: number) {
 start();
 </script>
 <template>
-  <section class="card directory">
+  <section
+    class="card directory"
+    :class="{ 'data-list': resource === 'customers' }"
+  >
     <form
       v-if="audit || staff"
       :class="{ 'audit-filters': audit }"

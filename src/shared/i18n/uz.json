@@ -386,5 +386,20 @@
   "Configure the bot, chat and admin URL on the server to enable delivery.": "Xabar yuborish uchun serverda bot, chat va admin havolasini sozlang.",
   "Catalog changed. Preview again.": "Katalog o‘zgardi. Faylni qayta tekshiring.",
   "System events · 15 minutes": "Tizim hodisalari · 15 daqiqa",
-  "No recent incidents": "So‘nggi xatolar yo‘q"
+  "No recent incidents": "So‘nggi xatolar yo‘q",
+  "Dashboard": "Bosh sahifa",
+  "Sales": "Savdo",
+  "Store": "Do‘kon",
+  "Find a page": "Sahifalarni qidirish",
+  "Close": "Yopish",
+  "No results": "Natija topilmadi",
+  "Days with orders": "Buyurtma tushgan kunlar",
+  "Most orders in a day": "Bir kundagi eng ko‘p buyurtma",
+  "Units per order": "Har bir buyurtmadagi o‘rtacha dona",
+  "Order activity": "Buyurtmalar statistikasi",
+  "Price": "Narx",
+  "Total": "Jami",
+  "Search this page": "Shu sahifada qidirish",
+  "Show characters": "Belgilarni ko‘rsatish",
+  "Hide characters": "Belgilarni yashirish"
 }

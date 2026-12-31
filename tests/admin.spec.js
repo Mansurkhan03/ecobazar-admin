@@ -579,3 +579,56 @@ test('invalid promo code stays in the form with its error description',async({pa
  await expect(code).toHaveAttribute('aria-invalid','true')
  await expect(code).toHaveValue('ONCE')
 })
+
+test('overview activity, sidebar collapse and page search', async ({ page }) => {
+  await setup(page, { 'GET /admin/products': { items: [], total: 0 } })
+  await expect(page.locator('.activity strong')).toHaveText(['2','3','1','2'])
+  await expect(page.locator('.breakdown')).toContainText('1.5')
+  const menu = page.getByRole('button', { name: 'Menu' })
+  await menu.click()
+  await expect(page.locator('aside')).toBeHidden()
+  await page.getByRole('button', { name:'Find a page' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('searchbox').fill('prod')
+  await dialog.getByRole('link', { name:'Products' }).click()
+  await expect(dialog).toBeHidden()
+  await expect(page.locator('h1')).toHaveText('Products')
+  await menu.click()
+  await expect(page.locator('aside')).toBeVisible()
+})
+
+test('login visibility toggle preserves input and masking', async ({page})=>{
+  await page.route('**/api/settings', route=>route.fulfill({json:{storeName:'Ecobazar'}}))
+  await page.goto('/')
+  const password=page.getByLabel('Password')
+  await password.fill('sample')
+  await page.getByRole('button',{name:'Show characters'}).click()
+  await expect(password).toHaveAttribute('type','text')
+  await page.getByRole('button',{name:'Hide characters'}).click()
+  await expect(password).toHaveAttribute('type','password')
+  await expect(password).toHaveValue('sample')
+})
+
+test('commerce lists show prices, payment and customer search on narrow screens',async({page})=>{
+  await setup(page,{
+    'GET /admin/products':{total:1,items:[{id:1,name:'Apple',price:325,currency:'USD',stock:0,unit:'kg',published:true}]},
+    'GET /admin/orders':{total:1,items:[{id:1,number:'EC-10',customerName:'Sam',total:975,currency:'USD',paymentStatus:'paid',status:'delivered',placed:1770000000}]},
+    'GET /admin/customers':{total:2,items:[{id:1,name:'Sam',email:'sam@example.test'},{id:2,name:'Ali',email:null}]}
+  })
+  for (const [section,value] of [['Products','$3.25'],['Orders','$9.75'],['Customers','sam@example.test']]){
+    await page.setViewportSize({width:1280,height:800})
+    await page.getByRole('link',{name:section,exact:true}).click()
+    await expect(page.locator('tbody')).toContainText(value)
+    await page.setViewportSize({width:360,height:740})
+    await expect(page.getByText(value,{exact:true})).toBeVisible()
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth && [...document.querySelectorAll('.tablewrap')].every(el=>el.scrollWidth<=el.clientWidth))).toBe(true)
+  }
+  const field=page.getByRole('searchbox')
+  await field.fill('ali')
+  await expect(page.locator('tbody tr')).toHaveCount(1)
+  await expect(page.locator('tbody')).toContainText('Ali')
+  await field.fill('missing')
+  await expect(page.getByText('No results')).toBeVisible()
+  await field.clear()
+  await expect(page.locator('tbody tr')).toHaveCount(2)
+})

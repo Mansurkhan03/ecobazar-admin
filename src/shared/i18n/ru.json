@@ -386,5 +386,20 @@
   "Configure the bot, chat and admin URL on the server to enable delivery.": "Для отправки настройте бот, чат и адрес админки на сервере.",
   "Catalog changed. Preview again.": "Каталог изменился. Проверьте файл ещё раз.",
   "System events · 15 minutes": "Системные события · 15 минут",
-  "No recent incidents": "Недавних ошибок нет"
+  "No recent incidents": "Недавних ошибок нет",
+  "Dashboard": "Главная",
+  "Sales": "Продажи",
+  "Store": "Магазин",
+  "Find a page": "Поиск страниц",
+  "Close": "Закрыть",
+  "No results": "Нет результатов",
+  "Days with orders": "Дней с заказами",
+  "Most orders in a day": "Максимум заказов за день",
+  "Units per order": "Товаров на заказ",
+  "Order activity": "Статистика заказов",
+  "Price": "Цена",
+  "Total": "Итого",
+  "Search this page": "Поиск на этой странице",
+  "Show characters": "Показать символы",
+  "Hide characters": "Скрыть символы"
 }
