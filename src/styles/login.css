@@ -36,12 +36,11 @@
 .login-panel {
   padding: 84px 24px;
 }
-.login-panel .language {
+.login-panel .preferences {
   position: absolute;
   right: 24px;
   top: 24px;
-  border-color: #dce4e9;
-  color: #475965;
+
   font-size: 14px;
 }
 .gate form {

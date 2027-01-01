@@ -3,20 +3,32 @@ import StoreIllustration from "./shared/components/StoreIllustration.vue";
 import { Eye, EyeOff, ArrowRight, Mail, LockKeyhole } from "@lucide/vue";
 const reveal = ref(false);
 import AdminNav from "./shared/components/AdminNav.vue";
-import { PanelLeft, Search, Globe, ChevronRight } from "@lucide/vue";
+import { PanelLeft, Search, ChevronRight } from "@lucide/vue";
 const collapsed = ref(false);
 
-import LanguagePicker from "./shared/i18n/LanguagePicker.vue";
+import AdminPreferences from "./shared/components/AdminPreferences.vue";
 import UiButton from "./shared/ui/UiButton.vue";
 import FormField from "./shared/ui/FormField.vue";
 import UiInput from "./shared/ui/UiInput.vue";
 import { store, loadSettings } from "./features/settings/useStoreSettings";
 onMounted(loadSettings);
 
-import { computed, nextTick, ref, onMounted, watch, provide } from "vue";
+import {
+  computed,
+  nextTick,
+  ref,
+  onMounted,
+  watch,
+  provide,
+  inject,
+} from "vue";
 import { useRouter, useRoute } from "vue-router";
 import { visible, session, login, logout, identify, clear } from "./api";
 import { titles } from "./resources";
+const loadFailed = inject("loadFailed");
+function reloadAdmin() {
+  window.location.reload();
+}
 const router = useRouter(),
   route = useRoute();
 const sections = computed(() =>
@@ -74,8 +86,8 @@ onMounted(async () => {
     try {
       await identify();
     } catch (e) {
-      error.value = e.message;
-      if (!session.forbidden) clear();
+      if (!session.notice) error.value = e.message;
+      if (session.token && !session.forbidden) clear();
     } finally {
       busy.value = false;
     }
@@ -83,6 +95,12 @@ onMounted(async () => {
 });
 </script>
 <template>
+  <p v-if="loadFailed" role="alert" class="connection-alert">
+    {{
+      $tr("Admin connection interrupted. Reload once the server is available.")
+    }}
+    <button @click="reloadAdmin">{{ $tr("Reload") }}</button>
+  </p>
   <p v-if="store.error">
     {{ $tr("Store settings unavailable.") }}
     <button @click="loadSettings">{{ $tr("Retry settings") }}</button>
@@ -94,7 +112,7 @@ onMounted(async () => {
       <p>{{ $tr("Store administration") }}</p>
     </div>
     <div class="login-panel">
-      <LanguagePicker />
+      <AdminPreferences />
       <form @submit.prevent="signIn">
         <div class="brand">
           <img src="/leaf.svg" alt="" />{{ store.storeName }}
@@ -190,7 +208,7 @@ onMounted(async () => {
         >
           <Search />
         </button>
-        <div class="languages"><Globe /><LanguagePicker /></div>
+        <AdminPreferences />
         <span class="avatar" aria-hidden="true">{{
           (session.user.name || session.user.email || "?")
             .slice(0, 1)
@@ -209,3 +227,17 @@ onMounted(async () => {
     </main>
   </div>
 </template>
+
+<style scoped>
+.connection-alert {
+  background: var(--surface);
+  color: var(--text);
+  padding: 12px 20px;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+</style>

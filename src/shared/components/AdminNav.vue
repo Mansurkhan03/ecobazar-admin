@@ -46,6 +46,7 @@ const groups = [
       delivery: Truck,
       "delivery-zones": MapPin,
       content: Files,
+      homepage: LayoutDashboard,
       settings: Settings,
       staff: ShieldCheck,
       "audit-logs": History,

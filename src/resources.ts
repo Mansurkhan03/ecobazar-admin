@@ -107,6 +107,7 @@ export const titles = {
   "delivery-zones": "Delivery zones",
   delivery: "Delivery methods",
   content: "Store pages",
+  homepage: "Homepage",
   settings: "Store settings",
   customers: "Customers",
   "audit-logs": "Audit log",

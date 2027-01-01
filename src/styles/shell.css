@@ -102,7 +102,6 @@
 }
 .shell main > header,
 .crumb,
-.languages,
 .quick-search > div {
   display: flex;
   align-items: center;
@@ -124,24 +123,18 @@
 .shell .crumb svg {
   width: 14px;
 }
-.shell :is(header, .quick-search) button {
+.shell header > button,
+.shell .quick-search button {
   padding: 8px;
   background: transparent;
   color: inherit;
   line-height: 0;
 }
-.shell :is(header button, .quick-search button, .quick-search a):hover {
+.shell :is(header > button, .quick-search button, .quick-search a):hover {
   background: #f0f4f6;
 }
 .find {
   margin-left: auto;
-}
-.languages {
-  gap: 0;
-}
-.shell header select.language {
-  border: none;
-  max-width: 105px;
 }
 .avatar {
   border-radius: 50%;

@@ -19,3 +19,27 @@
   --green: #23633e;
   --radius-lg: 16px;
 }
+:root {
+  color-scheme: light;
+  --surface: white;
+  --text: #19232e;
+  --hover: #eef3f6;
+  --accent: #00765e;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --surface: #1c252e;
+  --text: #f1f5f9;
+  --hover: #293540;
+  --accent: #43dbaf;
+  --border-soft: #303c47;
+  --border: #40505e;
+  --muted: #a5b5c4;
+  --green: #00765e;
+  --canvas: #10161c;
+  --field: #141c24;
+  --positive: #63dfb7;
+  --negative: #ffa3a8;
+  color: var(--text);
+  background: var(--canvas);
+}

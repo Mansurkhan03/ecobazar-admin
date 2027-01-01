@@ -48,13 +48,37 @@ export async function request<T = unknown>(
     },
     body: form ? payload : JSON.stringify(payload),
   }).catch((error) => {
-    if (!signal.aborted) report("network");
-    throw error;
+    if (signal.aborted) throw error;
+    report("network");
+    throw Error("Cannot reach the API. Check the connection and try again.");
   });
-  const data = await response.json().catch(() => null);
+  const text =
+    response.status === 204 || response.status === 205
+      ? ""
+      : await response.text();
+  let data;
+  if (text.trim()) {
+    try {
+      data = JSON.parse(text);
+    } catch {
+      if (response.ok)
+        throw Error("The API returned an invalid response. Please retry.");
+    }
+  } else if (
+    response.ok &&
+    response.status !== 204 &&
+    response.status !== 205 &&
+    method !== "DELETE"
+  ) {
+    throw Error("The API returned an invalid response. Please retry.");
+  }
   signal.throwIfAborted();
   if (token !== session.token) throw Error("The session changed.");
-  if (response.status === 401) clear();
+  if (response.status === 401 && token) {
+    clear();
+    session.notice = "Your session is no longer valid. Sign in again.";
+    throw Object.assign(Error(session.notice), { status: 401, fields: {} });
+  }
   if (response.status === 403)
     throw Error("Access denied. Your role does not permit this action.");
   if (!response.ok) {
@@ -99,6 +123,7 @@ export function visible(key: string) {
 }
 export async function identify() {
   const user = await request<Staff>("/me");
+  if (!user) throw Error("The API returned an invalid response. Please retry.");
   if (
     !user.roles?.includes("ROLE_ADMIN") &&
     !Object.values(user.capabilities || {}).some(Boolean)

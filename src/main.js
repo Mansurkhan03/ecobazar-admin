@@ -1,7 +1,8 @@
 import { base } from "./api";
 import { monitor } from "./shared/monitoring";
 import { installLocale } from "./shared/i18n";
-import { createApp } from "vue";
+import { installTheme } from "./shared/theme";
+import { createApp, ref } from "vue";
 import { createRouter, createWebHashHistory } from "vue-router";
 import "@fontsource/poppins/latin-400.css";
 import "@fontsource/poppins/latin-600.css";
@@ -17,6 +18,7 @@ const routes = [];
 const lists = {
   dashboard: Dashboard,
   inventory: Inventory,
+  homepage: () => import("./features/home/HomeManager.vue"),
   "promo-codes": PromoCodes,
   customers: Directory,
   "audit-logs": Directory,
@@ -75,6 +77,25 @@ router.beforeEach((to) => {
   )
     return { name, params: { id }, query, replace: true };
 });
+installTheme();
+const loadFailed = ref(false);
+router.onError((error) => {
+  if (
+    /dynamically imported module|module script|loading chunk/i.test(
+      error.message,
+    )
+  )
+    loadFailed.value = true;
+  else console.error(error);
+});
+router.afterEach((_to, _from, failure) => {
+  if (!failure) loadFailed.value = false;
+});
+if (import.meta.hot)
+  import.meta.hot.on("vite:ws:disconnect", () => {
+    loadFailed.value = true;
+  });
 const app = createApp(App);
+app.provide("loadFailed", loadFailed);
 monitor(app, base);
 installLocale(app).then(() => app.use(router).mount("#app"));

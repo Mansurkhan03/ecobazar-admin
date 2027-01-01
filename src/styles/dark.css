@@ -1,0 +1,148 @@
+:root[data-theme="dark"] {
+  .shell,
+  .gate {
+    --border-soft: #303c47;
+    --muted: #a5b5c4;
+    background: var(--canvas);
+    color: var(--text);
+  }
+  .shell aside,
+  .shell main > header {
+    background: #151c23;
+  }
+  .shell aside {
+    border-right: 1px solid var(--border-soft);
+  }
+  .card,
+  dialog,
+  .skip:focus,
+  .shell header button[aria-expanded="true"]:not(.desktop, .mobile) {
+    background: var(--surface);
+    color: var(--text);
+  }
+  .gate .login-panel .brand,
+  .directory summary {
+    color: var(--accent);
+  }
+  .shell :is(header > button, .quick-search button, .quick-search a):hover,
+  .reveal:hover,
+  .data-list tbody tr:hover {
+    background: var(--hover);
+  }
+  .crumb span,
+  .metrics strong,
+  .activity strong,
+  .period-filter input {
+    color: var(--text);
+  }
+  .reveal,
+  .email-value,
+  .customer-filter svg,
+  th {
+    color: var(--muted);
+  }
+  input,
+  textarea,
+  select,
+  .login-field input,
+  .data-list :is(input, select),
+  .period-filter input {
+    background: var(--field);
+    border-color: var(--border);
+    color: var(--text);
+  }
+  input::placeholder,
+  textarea::placeholder {
+    color: #95a7b7;
+  }
+  td,
+  th,
+  .revenue-day,
+  .breakdown article,
+  .card li {
+    border-color: var(--border-soft);
+  }
+  .track,
+  .variant-fields,
+  .data-list th,
+  .identity .thumbnail {
+    background: var(--hover);
+    color: var(--muted);
+  }
+  .data-list {
+    --ink: var(--text);
+    --line: var(--border-soft);
+  }
+  .secondary,
+  .data-list .secondary,
+  .data-list .pager button {
+    color: #dae5ee;
+    background: var(--hover);
+    border-color: var(--border);
+  }
+  .data-list .secondary:hover:enabled,
+  .data-list .pager button:hover:enabled,
+  .pill {
+    background: #133f38;
+    color: var(--positive);
+    border-color: #257865;
+  }
+  .danger {
+    background: #482932;
+    color: var(--negative);
+  }
+  [role="alert"],
+  .loss,
+  .revenue-day .negative,
+  .revenue-day [data-metric="refundedAmount"],
+  .metrics [data-metric="refundedAmount"] strong {
+    color: var(--negative);
+  }
+  .gain {
+    color: var(--positive);
+  }
+  .state,
+  .workspace .stat-icon,
+  .data-list .avatar,
+  .avatar,
+  .no-stock {
+    background: color-mix(in srgb, currentColor 13%, var(--surface));
+  }
+  .state {
+    color: #b6c6d5;
+  }
+  .state:is(
+    [data-state="published"],
+    [data-state="paid"],
+    [data-state="delivered"],
+    [data-state="completed"]
+  ),
+  .data-list .avatar,
+  .avatar,
+  .breakdown article:last-child .stat-icon,
+  .activity article:last-child .stat-icon {
+    color: var(--positive);
+  }
+  .state:is([data-state="pending"], [data-state="unpaid"], [data-state="new"]),
+  .activity article:first-child .stat-icon {
+    color: #ffd080;
+  }
+  .state:is(
+    [data-state="processing"],
+    [data-state="shipped"],
+    [data-state="confirmed"]
+  ),
+  .workspace .stat-icon,
+  .data-list tr:nth-child(3n + 2) .avatar {
+    color: #8ebaff;
+  }
+  .state:is([data-state="cancelled"], [data-state="failed"]),
+  .no-stock,
+  .breakdown article:nth-child(2) .stat-icon {
+    color: var(--negative);
+  }
+  .activity article:nth-child(3) .stat-icon,
+  .data-list tr:nth-child(3n) .avatar {
+    color: #c7a6ff;
+  }
+}

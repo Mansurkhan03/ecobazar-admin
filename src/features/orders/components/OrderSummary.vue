@@ -8,7 +8,7 @@ defineProps({ record: Object });
       {{ $tr("Subtotal ·") }}
       {{ amount(record.subtotalBeforeDiscount, record.currency) }}
     </p>
-    <p style="color: #117339">
+    <p style="color: var(--positive, #117339)">
       {{ $tr("Discount (") }}{{ record.promoCode }}) ·
       {{ amount(-record.discountAmount, record.currency) }}
     </p>

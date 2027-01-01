@@ -1534,6 +1534,148 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/homepage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description HomePage */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["HomePage"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/homepage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description HomePage */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["HomePage"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description HomeEntry */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["HomeEntry"];
+                    };
+                };
+                /** @description Request error */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/homepage/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description HomeEntry */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["HomeEntry"];
+                    };
+                };
+                /** @description Request error */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/promo-codes": {
         parameters: {
             query?: never;
@@ -2283,8 +2425,38 @@ export interface components {
             total: number;
             items: components["schemas"]["AdminProduct"][];
         };
+        HomePage: {
+            items: components["schemas"]["HomeEntry"][];
+        };
+        HomeEntry: {
+            id: number;
+            /** @enum {string} */
+            kind: "hero" | "side" | "season" | "campaign" | "news" | "testimonial";
+            title: string;
+            body: string;
+            image: string;
+            target: string;
+            rating: number;
+            position: number;
+            published?: boolean;
+            promoId?: number | null;
+            promo?: {
+                code: string;
+                type: string;
+                value: number;
+                currency: string;
+                minimum: number;
+                cap: number;
+                expiresAt: number;
+                perCustomer: number;
+            };
+        };
         CatalogPage: {
             total: number;
+            categoryCounts?: {
+                [key: string]: number;
+            };
+            priceCeiling?: number;
             items: components["schemas"]["Product"][];
         };
         ReturnPage: {
