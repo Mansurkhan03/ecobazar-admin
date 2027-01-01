@@ -427,5 +427,12 @@
   "Admin connection interrupted. Reload once the server is available.": "Связь с панелью прервана. Перезагрузите страницу, когда сервер станет доступен.",
   "Your session is no longer valid. Sign in again.": "Сессия недействительна. Войдите снова.",
   "Cannot reach the API. Check the connection and try again.": "Нет связи с API. Проверьте подключение и повторите попытку.",
-  "The API returned an invalid response. Please retry.": "Некорректный ответ API. Повторите попытку."
+  "The API returned an invalid response. Please retry.": "Некорректный ответ API. Повторите попытку.",
+  "Upload image": "Загрузить изображение",
+  "Replace image": "Заменить изображение",
+  "Show on homepage": "Показывать на главной",
+  "Select one image.": "Выберите одно изображение.",
+  "Drop files here or click to select": "Перетащите файл сюда или нажмите для выбора",
+  "Choose a JPEG, PNG or WebP image up to 5 MB.": "Выберите JPEG, PNG или WebP до 5 МБ.",
+  "Slug": "Адрес (slug)"
 }

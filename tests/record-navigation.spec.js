@@ -279,3 +279,26 @@ test("a query change while the list loads cannot restore a stale page", async ({
   await expect(page.getByRole("searchbox")).toHaveValue("pear");
   expect(calls).toHaveLength(2);
 });
+
+test("category editor uploads, removes and saves a replacement by ID", async ({page}) => {
+  let body, id = 0;
+  await start(page, "categories/21", {
+    "GET categories/21": fruit,
+    "GET categories": {items:[fruit],total:1},
+    "POST media": route => route.fulfill({json:{id:++id,url:"/preview.webp"}}),
+    "PATCH categories/21": route => {
+      body = route.request().postDataJSON();
+      return route.fulfill({json:fruit});
+    },
+  });
+  const input = page.locator('input[type=file]');
+  const file = {name:"apple.webp",mimeType:"image/webp",buffer:Buffer.from("fixture")};
+  await input.setInputFiles(file);
+  await page.getByRole("button",{name:"Remove",exact:true}).click();
+  await expect(page.locator(".uploader img")).toHaveCount(0);
+  await input.setInputFiles(file);
+  await expect(page.locator(".uploader img")).toHaveAttribute("src","/preview.webp");
+  await page.getByLabel("Show on homepage").check();
+  await page.getByRole("button",{name:"Save changes"}).click();
+  await expect.poll(()=>body).toMatchObject({imageId:2,isFeatured:true});
+});

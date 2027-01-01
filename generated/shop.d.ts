@@ -1314,6 +1314,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Names or category cards when view=cards */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": (string | components["schemas"]["Category"])[];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/categories": {
         parameters: {
             query?: never;
@@ -2364,11 +2399,20 @@ export interface components {
         Media: {
             id: number;
             url: string;
+            sources?: {
+                webp?: string;
+                avif?: string;
+            };
         };
         Category: {
             id: number;
             name: string;
             visible: boolean;
+            imageId?: number | null;
+            image?: components["schemas"]["Media"] | null;
+            slug?: string | null;
+            isFeatured?: boolean;
+            sortOrder?: number;
         };
         ReviewSummary: {
             author: string;
@@ -2388,6 +2432,7 @@ export interface components {
         };
         Product: components["schemas"]["ProductBase"] & {
             category: string;
+            categoryId?: number;
             images: string[];
             imageSources?: ({
                 webp?: string;
@@ -2435,6 +2480,7 @@ export interface components {
             title: string;
             body: string;
             image: string;
+            media?: components["schemas"]["Media"] | null;
             target: string;
             rating: number;
             position: number;

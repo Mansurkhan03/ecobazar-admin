@@ -1,11 +1,6 @@
 import type { ProductPayload } from "./productPayload";
 import { request, itemPath } from "../../api";
-import type {
-  Product,
-  ProductImage,
-  CategoryOption,
-  StockResult,
-} from "./product.types";
+import type { Product, CategoryOption, StockResult } from "./product.types";
 export const getProduct = (id: string | number) =>
   request<Product>(itemPath("products", id));
 export const getCategories = () =>
@@ -17,11 +12,6 @@ export const saveProduct = (
   id != null
     ? request<Product>(itemPath("products", id), "PATCH", body)
     : request<Product>("/admin/products", "POST", body);
-export function uploadImage(file: File) {
-  const body = new FormData();
-  body.append("file", file);
-  return request<ProductImage>("/admin/media", "POST", body);
-}
 export const adjustStock = (id: number, body: unknown, key: string) =>
   request<StockResult>(
     "/admin/variants/" + id + "/adjust-stock",

@@ -20,6 +20,9 @@ export const schemas = {
   categories: [
     ["name", "Name"],
     ["visible", "Visible", "checkbox"],
+    ["slug", "Slug", "optional"],
+    ["sortOrder", "Display order", "number"],
+    ["isFeatured", "Show on homepage", "checkbox"],
   ],
   products: [
     ["name", "Product name"],
@@ -63,6 +66,7 @@ export type Resource = keyof typeof schemas;
 export interface FormState {
   name?: string;
   visible?: boolean;
+  isFeatured?: boolean;
   categoryId?: number | "";
   description?: string;
   price?: number | "";
@@ -86,6 +90,7 @@ export interface FormState {
   paymentMethods?: string[];
 }
 export interface EditorRecord extends FormState {
+  image?: import("./shared/media/api").Media | null;
   id?: number | null;
   availablePaymentMethods?: { id: string; name: string }[];
 }

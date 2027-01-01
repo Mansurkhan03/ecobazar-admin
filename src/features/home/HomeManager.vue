@@ -1,4 +1,6 @@
 <script setup>
+import MediaUploader from "../../shared/media/MediaUploader.vue";
+import { uploadImage } from "../../shared/media/api";
 import { ref, computed, onMounted } from "vue";
 import { request } from "../../api";
 import { listCodes } from "../promos/api";
@@ -69,9 +71,17 @@ function edit(row) {
       };
   editor.value.showModal();
 }
+function upload([file]) {
+  run(async () => {
+    draft.value.media = await uploadImage(file);
+    draft.value.image = "";
+  });
+}
 function save() {
   run(async () => {
-    const { id, ...data } = draft.value;
+    const { id, media, ...data } = draft.value;
+    data.imageId = media?.id ?? null;
+    if (media) data.image = "";
     const saved = await request(
       id ? endpoint + "/" + id : endpoint,
       id ? "PUT" : "POST",
@@ -193,14 +203,17 @@ function remove(row) {
                 :maxlength="draft.kind === 'news' ? 10000 : 500"
               />
             </label>
-            <label
-              >{{ $tr("Image URL")
-              }}<input
-                v-model.trim="draft.image"
-                placeholder="/home/citrus.webp"
-                maxlength="512"
-            /></label>
           </template>
+          <MediaUploader
+            :image="draft.media"
+            :legacy="draft.image"
+            :disabled="busy"
+            @upload="upload"
+            @remove="
+              draft.media = null;
+              draft.image = '';
+            "
+          />
           <label v-if="draft.kind === 'testimonial'"
             >{{ $tr("Rating")
             }}<input

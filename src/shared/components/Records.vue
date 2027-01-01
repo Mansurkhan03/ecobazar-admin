@@ -232,6 +232,23 @@ onMounted(() => {
         <tbody>
           <tr v-for="r in result.items" :key="r.id">
             <td>
+              <img
+                v-if="resource === 'categories' && r.image"
+                :src="r.image.url"
+                :srcset="r.image.sources?.webp"
+                sizes="48px"
+                width="48"
+                height="48"
+                style="
+                  object-fit: contain;
+                  vertical-align: middle;
+                  margin-right: 10px;
+                  background: white;
+                  border-radius: 6px;
+                "
+                loading="lazy"
+                alt=""
+              />
               {{ label(r)
               }}<small v-if="resource === 'delivery-zones'">
                 · {{ r.code }}</small

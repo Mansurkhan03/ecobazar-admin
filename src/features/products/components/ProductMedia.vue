@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import "../media.css";
+import MediaUploader from "../../../shared/media/MediaUploader.vue";
 import type { ProductImage } from "../product.types";
 defineProps<{ violations: Record<string, string> }>();
 const images = defineModel<ProductImage[]>({ required: true });
@@ -7,13 +8,6 @@ const emit = defineEmits<{
   upload: [files: File[]];
   move: [index: number, step: -1 | 1];
 }>();
-function upload(event: Event) {
-  if (!(event.target instanceof HTMLInputElement) || !event.target.files)
-    return;
-  const files = Array.from(event.target.files);
-  event.target.value = "";
-  emit("upload", files);
-}
 </script>
 <template>
   <section>
@@ -37,14 +31,7 @@ function upload(event: Event) {
         </button>
       </li>
     </ol>
-    <label
-      >{{ $tr("Add images")
-      }}<input
-        type="file"
-        accept="image/jpeg,image/png,image/webp"
-        multiple
-        @change="upload"
-    /></label>
+    <MediaUploader multiple @upload="emit('upload', $event)" />
     <p>
       {{
         $tr(

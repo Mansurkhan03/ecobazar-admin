@@ -1,5 +1,5 @@
 import { ref } from "vue";
-import { uploadImage } from "../api";
+import { uploadImage } from "../../../shared/media/api";
 import type { ProductRecord } from "../product.types";
 export function useProductMedia(record: ProductRecord) {
   const images = ref([...(record.images || [])]);

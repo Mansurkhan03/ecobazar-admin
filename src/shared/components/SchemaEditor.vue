@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { ref } from "vue";
+import MediaUploader from "../media/MediaUploader.vue";
+import { uploadImage } from "../media/api";
 import { updateStore } from "../../features/settings/useStoreSettings";
 import { request, itemPath } from "../../api";
 import SchemaFields from "./SchemaFields.vue";
@@ -10,12 +13,21 @@ const { resource, record } = defineProps<{
   record: EditorRecord;
 }>();
 const emit = defineEmits<{ close: []; saved: [] }>();
-const { fields, form, busy, error, violations, save } = useEditor(
+const image = ref(record.image);
+const { fields, form, busy, error, violations, save, run } = useEditor(
   resource,
   record,
   emit,
-  (form) => form,
+  (form) =>
+    resource === "categories"
+      ? { ...form, imageId: image.value?.id ?? null }
+      : form,
 );
+function upload([file]: File[]) {
+  return run(async () => {
+    image.value = await uploadImage(file);
+  });
+}
 const single = resource === "settings";
 function submit() {
   const path =
@@ -68,6 +80,13 @@ function submit() {
         :fields="fields"
         :record="record"
         :violations="violations"
+      />
+      <MediaUploader
+        v-if="resource === 'categories'"
+        :image="image"
+        :disabled="busy"
+        @remove="image = null"
+        @upload="upload"
       />
       <section v-if="resource === 'content'">
         <h3>{{ $tr("Storefront preview") }}</h3>

@@ -9,6 +9,8 @@ test("homepage manager can publish a code, edit and delete a story", async ({
   await page.route("**/api/**", (route) => {
     const req = route.request(),
       path = new URL(req.url()).pathname.slice(5);
+    if (path === "admin/media")
+      return route.fulfill({ json: { id: 17, url: "/story.webp" } });
     if (path.startsWith("admin/homepage")) {
       if (req.method() === "GET")
         return route.fulfill({ json: { items: rows } });
@@ -20,7 +22,12 @@ test("homepage manager can publish a code, edit and delete a story", async ({
         req.method() === "POST"
           ? rows.length + 1
           : Number(path.split("/").pop());
-      rows[id - 1] = { id, ...req.postDataJSON() };
+      const data = req.postDataJSON();
+      rows[id - 1] = {
+        id,
+        ...data,
+        media: data.imageId ? { id: data.imageId, url: "/story.webp" } : null,
+      };
       return route.fulfill({ json: rows[id - 1] });
     }
     return route.fulfill({
@@ -56,12 +63,24 @@ test("homepage manager can publish a code, edit and delete a story", async ({
   await button("New entry").click();
   await dialog.getByLabel("Title").fill("Story");
   await dialog.getByLabel("Text").fill("Details");
+  await dialog.locator("input[type=file]").setInputFiles({
+    name: "image.webp",
+    mimeType: "image/webp",
+    buffer: Buffer.from("image"),
+  });
+  await expect(dialog.locator(".uploader img")).toHaveAttribute(
+    "src",
+    "/story.webp",
+  );
   await button("Save changes").click();
   await expect(page.locator(".entry")).toHaveCount(2);
   await button("Edit").last().click();
+  expect(rows[1].imageId).toBe(17);
+  await dialog.getByRole("button", { name: "Remove", exact: true }).click();
   await dialog.getByLabel("Title").fill("Revised");
   await button("Save changes").click();
   await expect(page.locator(".entry").last()).toContainText("Revised");
+  expect(rows[1].imageId).toBeNull();
   page.on("dialog", (d) => d.accept());
   await button("Delete").last().click();
   await expect(page.locator(".entry")).toHaveCount(1);
