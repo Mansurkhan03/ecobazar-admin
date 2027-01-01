@@ -110,6 +110,7 @@ const draft = defineModel<Draft>({ required: true });
 </template>
 <style scoped>
 fieldset {
+  min-width: 0;
   display: grid;
   gap: 16px;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
@@ -118,6 +119,8 @@ fieldset {
   padding: 0;
 }
 label {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
   display: grid;
   gap: 6px;
   align-content: end;
