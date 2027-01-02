@@ -62,7 +62,7 @@ test("homepage manager can publish a code, edit and delete a story", async ({
   expect(rows[0]).toMatchObject({ promoId: 9, published: true });
   await button("New entry").click();
   await dialog.getByLabel("Title").fill("Story");
-  await dialog.getByLabel("Text").fill("Details");
+  await dialog.getByLabel("Text", { exact: true }).fill("Details");
   await dialog.locator("input[type=file]").setInputFiles({
     name: "image.webp",
     mimeType: "image/webp",
@@ -84,4 +84,58 @@ test("homepage manager can publish a code, edit and delete a story", async ({
   page.on("dialog", (d) => d.accept());
   await button("Delete").last().click();
   await expect(page.locator(".entry")).toHaveCount(1);
+});
+
+test("select a featured product and schedule translated content with a mobile image", async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    sessionStorage.setItem("admin.access", "owner"),
+  );
+  let saved;
+  await page.route("**/api/**", (r) => {
+    const path = new URL(r.request().url()).pathname.slice(5);
+    if (r.request().method() === "POST") {
+      saved = r.request().postDataJSON();
+      return r.fulfill({ json: { id: 1, ...saved } });
+    }
+    return r.fulfill({
+      json: {
+        me: { roles: ["ROLE_ADMIN"] },
+        settings: { storeName: "Market", currency: "USD" },
+        "admin/products": { items: [{ id: 44, name: "Apple" }] },
+        "admin/media": { items: [{ id: 7, url: "/image.webp" }], total: 1 },
+      }[path] || { items: [] },
+    });
+  });
+  await page.goto("/#/homepage");
+  await page.getByRole("button", { name: "New entry" }).click();
+  const d = page.getByRole("dialog");
+  await d.getByLabel("Section").selectOption("featured");
+  await d
+    .getByRole("combobox", { name: "Product", exact: true })
+    .selectOption("44");
+  await d.getByRole("button", { name: "UZ", exact: true }).click();
+  await d.getByLabel("Title", { exact: true }).fill("Olma");
+  await d.getByLabel("Button text").fill("Tanlash");
+  await d.locator("summary").first().click();
+  await d.locator("details").first().getByRole("button", { name: "Media library" }).click();
+  await d.getByRole("button", { name: "Select #7" }).click();
+  await d.getByLabel("Starts (UTC)").fill("2030-01-01T10:00");
+  await d.getByLabel("Ends (UTC)").fill("2030-01-01T11:00");
+  await d.locator("summary").last().click();
+  await expect(d.locator("article")).toContainText("Olma");
+  await d.getByRole("button", { name: "Save changes" }).click();
+  await expect
+    .poll(() => saved)
+    .toMatchObject({
+      kind: "featured",
+      productId: 44,
+      title: "Apple",
+      mobileImageId: 7,
+      startsAt: 1893492000,
+      endsAt: 1893495600,
+      target: "/product/44",
+      translations: { uz: { title: "Olma", buttonText: "Tanlash" } },
+    });
 });

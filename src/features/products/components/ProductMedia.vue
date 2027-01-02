@@ -31,7 +31,14 @@ const emit = defineEmits<{
         </button>
       </li>
     </ol>
-    <MediaUploader multiple @upload="emit('upload', $event)" />
+    <MediaUploader
+      multiple
+      @select="
+        if (images.length < 24 && !images.some((i) => i.id === $event.id))
+          images.push($event);
+      "
+      @upload="emit('upload', $event)"
+    />
     <p>
       {{
         $tr(

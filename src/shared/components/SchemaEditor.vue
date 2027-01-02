@@ -87,6 +87,7 @@ function submit() {
         :disabled="busy"
         @remove="image = null"
         @upload="upload"
+        @select="image = $event"
       />
       <section v-if="resource === 'content'">
         <h3>{{ $tr("Storefront preview") }}</h3>

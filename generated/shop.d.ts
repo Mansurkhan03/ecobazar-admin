@@ -1252,7 +1252,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/admin/media": {
+    "/admin/media/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1260,6 +1260,90 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Media */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Media"];
+                    };
+                };
+                /** @description Request error */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+                /** @description Request error */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/admin/media": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Library */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["Media"][];
+                            total: number;
+                        };
+                    };
+                };
+                /** @description Request error */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+            };
+        };
         put?: never;
         post: {
             parameters: {
@@ -2399,6 +2483,7 @@ export interface components {
         Media: {
             id: number;
             url: string;
+            inLibrary?: boolean;
             sources?: {
                 webp?: string;
                 avif?: string;
@@ -2423,6 +2508,7 @@ export interface components {
             id: number;
             name: string;
             description: string;
+            tags?: string;
             price: number;
             currency: string;
             stock: number;
@@ -2472,11 +2558,31 @@ export interface components {
         };
         HomePage: {
             items: components["schemas"]["HomeEntry"][];
+            storefrontUrl?: string;
+            serverTime?: number;
+            nextChange?: number | null;
+            curatedCategories?: boolean;
+            sections?: {
+                [key: string]: components["schemas"]["Product"][];
+            };
         };
         HomeEntry: {
             id: number;
             /** @enum {string} */
-            kind: "hero" | "side" | "season" | "campaign" | "news" | "testimonial";
+            kind: "hero" | "side" | "season" | "campaign" | "news" | "testimonial" | "slide" | "banner" | "seasonal" | "gallery" | "category" | "featured" | "deal";
+            mobileMedia?: components["schemas"]["Media"] | null;
+            productId?: number | null;
+            categoryId?: number | null;
+            startsAt?: number | null;
+            endsAt?: number | null;
+            buttonText?: string;
+            translations?: {
+                [key: string]: {
+                    title?: string;
+                    body?: string;
+                    buttonText?: string;
+                };
+            };
             title: string;
             body: string;
             image: string;

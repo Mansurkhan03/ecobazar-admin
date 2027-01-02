@@ -28,6 +28,7 @@ export const schemas = {
     ["name", "Product name"],
     ["categoryId", "Category", "category"],
     ["description", "Description", "textarea"],
+    ["tags", "Tags (comma separated)", "optional"],
     ["price", "Price (minor units)", "number"],
     ["currency", "Currency code"],
     ["stock", "Stock quantity", "number"],
@@ -69,6 +70,7 @@ export interface FormState {
   isFeatured?: boolean;
   categoryId?: number | "";
   description?: string;
+  tags?: string;
   price?: number | "";
   currency?: string;
   stock?: number | "";
@@ -113,6 +115,9 @@ export const titles = {
   delivery: "Delivery methods",
   content: "Store pages",
   homepage: "Homepage",
+  news: "News",
+  testimonials: "Client Testimonials",
+  media: "Media library",
   settings: "Store settings",
   customers: "Customers",
   "audit-logs": "Audit log",

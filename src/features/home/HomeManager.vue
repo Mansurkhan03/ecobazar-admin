@@ -1,4 +1,6 @@
 <script setup>
+import CatalogChoice from "./CatalogChoice.vue";
+import { useRoute } from "vue-router";
 import MediaUploader from "../../shared/media/MediaUploader.vue";
 import { uploadImage } from "../../shared/media/api";
 import { ref, computed, onMounted } from "vue";
@@ -7,6 +9,13 @@ import { listCodes } from "../promos/api";
 import { formatMoney, tr } from "../../shared/i18n";
 const endpoint = "/admin/homepage";
 const kinds = {
+  slide: "Main slider",
+  banner: "Side banners",
+  category: "Popular Categories",
+  featured: "Featured Products",
+  deal: "Hot Deals",
+  seasonal: "Seasonal banner",
+  gallery: "Gallery",
   hero: "Main discount",
   side: "Side discount",
   season: "Seasonal discount",
@@ -14,18 +23,31 @@ const kinds = {
   news: "News",
   testimonial: "Testimonial",
 };
+const section =
+  { news: "news", testimonials: "testimonial" }[useRoute().name] || "";
+const lang = ref("en"),
+  mobile = ref(false),
+  mobileOpen = ref(false);
+const storefront = ref("");
+function previewImage(row) {
+  if (row.media) return row.media.url;
+  if (row.image?.startsWith("https://")) return row.image;
+  if (storefront.value && /^\/(home|shopery)\//.test(row.image))
+    return storefront.value + row.image;
+  return "";
+}
 const rows = ref([]),
   codes = ref([]),
   busy = ref(false),
   error = ref(""),
   draft = ref(),
-  filter = ref(""),
+  filter = ref(section),
   editor = ref();
 const visible = computed(() =>
   rows.value.filter((row) => !filter.value || filter.value === row.kind),
 );
 const discount = computed(() =>
-  ["hero", "side", "season"].includes(draft.value?.kind),
+  ["hero", "side", "season", "deal"].includes(draft.value?.kind),
 );
 const codeName = (c) =>
   c.code +
@@ -49,6 +71,7 @@ async function run(action) {
 function load() {
   return run(async () => {
     const [data, promos] = await Promise.all([request(endpoint), listCodes()]);
+    storefront.value = data.storefrontUrl || "";
     rows.value = data.items;
     codes.value = promos.items;
   });
@@ -57,7 +80,7 @@ onMounted(load);
 function edit(row) {
   error.value = "";
   draft.value = row
-    ? { ...row }
+    ? JSON.parse(JSON.stringify(row))
     : {
         kind: filter.value || "news",
         title: "",
@@ -69,17 +92,44 @@ function edit(row) {
         position: 10,
         promoId: null,
       };
+  draft.value.translations = {
+    en: {},
+    uz: {},
+    ru: {},
+    ...draft.value.translations,
+  };
+  lang.value = "en";
+  mobile.value = false;
+  mobileOpen.value = false;
   editor.value.showModal();
 }
-function upload([file]) {
+const copy = computed(() =>
+  lang.value === "en" ? draft.value : draft.value?.translations[lang.value],
+);
+function datetime(time) {
+  return time == null ? "" : new Date(time * 1000).toISOString().slice(0, 16);
+}
+function choose(item) {
+  draft.value.title = item.name;
+  draft.value.target =
+    draft.value.kind === "category"
+      ? "/shop?categoryId=" + item.id
+      : "/product/" + item.id;
+}
+function upload([file], field = "media") {
   run(async () => {
-    draft.value.media = await uploadImage(file);
-    draft.value.image = "";
+    draft.value[field] = await uploadImage(file);
+    if (field === "media") draft.value.image = "";
   });
 }
 function save() {
   run(async () => {
-    const { id, media, ...data } = draft.value;
+    const { id, media, mobileMedia, ...data } = draft.value;
+    data.mobileImageId = mobileMedia?.id ?? null;
+    if (lang.value !== "en" && !data.title) {
+      lang.value = "en";
+      throw Error(tr("English title required"));
+    }
     data.imageId = media?.id ?? null;
     if (media) data.image = "";
     const saved = await request(
@@ -90,7 +140,7 @@ function save() {
     rows.value = [...rows.value.filter((row) => row.id !== id), saved].sort(
       (a, b) => a.position - b.position || a.id - b.id,
     );
-    filter.value = "";
+    filter.value = section;
     editor.value.close();
   });
 }
@@ -105,22 +155,43 @@ function remove(row) {
 <template>
   <section class="home-admin">
     <div class="toolbar">
-      <select v-model="filter" :aria-label="$tr('Section')">
+      <select v-if="!section" v-model="filter" :aria-label="$tr('Section')">
         <option value="">{{ $tr("All sections") }}</option>
         <option v-for="(label, key) in kinds" :key="key" :value="key">
           {{ $tr(label) }}
         </option>
       </select>
-      <RouterLink to="/promo-codes">{{ $tr("Promo codes") }}</RouterLink>
+      <RouterLink v-if="!section" to="/categories">{{
+        $tr("Categories")
+      }}</RouterLink>
+      <RouterLink v-if="!section" to="/media">{{
+        $tr("Media library")
+      }}</RouterLink>
+      <RouterLink v-if="!section" to="/promo-codes">{{
+        $tr("Promo codes")
+      }}</RouterLink>
       <button :disabled="busy" @click="edit()">{{ $tr("New entry") }}</button>
     </div>
     <p v-if="error && !draft" role="alert">
       {{ error }} <button @click="load">{{ $tr("Retry") }}</button>
     </p>
     <div v-for="row in visible" :key="row.id" class="entry">
+      <img
+        v-if="previewImage(row)"
+        class="thumb"
+        :src="previewImage(row)"
+        loading="lazy"
+        referrerpolicy="no-referrer"
+        :srcset="row.media?.sources?.webp"
+        sizes="68px"
+        alt=""
+      />
       <div>
         <small>{{ row.position }} · {{ $tr(kinds[row.kind]) }}</small>
         <h3>{{ row.title }}</h3>
+        <small v-if="row.startsAt || row.endsAt"
+          >{{ datetime(row.startsAt) }} – {{ datetime(row.endsAt) }} UTC</small
+        >
         <span v-if="row.promoId">{{
           codes.find((c) => c.id === row.promoId)?.code
         }}</span>
@@ -155,9 +226,11 @@ function remove(row) {
             >{{ $tr("Section")
             }}<select
               v-model="draft.kind"
-              :disabled="!!draft.id"
+              :disabled="!!draft.id || !!section"
               @change="
                 draft.promoId = null;
+                draft.productId = null;
+                draft.categoryId = null;
                 draft.published = false;
               "
             >
@@ -166,18 +239,51 @@ function remove(row) {
               </option>
             </select></label
           >
+          <CatalogChoice
+            v-if="draft.kind === 'category'"
+            category
+            v-model="draft.categoryId"
+            @choose="choose"
+          />
+          <CatalogChoice
+            v-else-if="['featured', 'deal'].includes(draft.kind)"
+            v-model="draft.productId"
+            @choose="choose"
+          />
+          <div class="actions">
+            <button
+              type="button"
+              v-for="l in ['en', 'uz', 'ru']"
+              :key="l"
+              :aria-pressed="lang === l"
+              :class="{ secondary: lang !== l }"
+              @click="lang = l"
+            >
+              {{ l.toUpperCase() }}
+            </button>
+          </div>
           <label
             >{{
               $tr(
                 draft.kind === "testimonial"
                   ? "Customer name"
-                  : discount
+                  : discount && lang === "en"
                     ? "Internal label"
                     : "Title",
               )
-            }}<input required maxlength="255" v-model.trim="draft.title"
+            }}<input
+              :required="lang === 'en'"
+              maxlength="255"
+              v-model.trim="copy.title"
+              :placeholder="lang === 'en' ? undefined : draft.title"
           /></label>
           <template v-if="discount">
+            <label v-if="lang === 'en'"
+              >{{ $tr("Title")
+              }}<input
+                v-model.trim="draft.translations.en.title"
+                maxlength="255"
+            /></label>
             <label
               >{{ $tr("Promo code")
               }}<select v-model="draft.promoId" :required="draft.published">
@@ -188,32 +294,61 @@ function remove(row) {
               </select></label
             >
             <small>{{
-              $tr(
-                "Only the first eligible code in display order appears in each slot.",
-              )
+              $tr("Only active promo codes appear in the store.")
             }}</small>
           </template>
-          <template v-else>
-            <label
-              >{{ $tr("Text")
-              }}<textarea
-                rows="4"
-                v-model.trim="draft.body"
-                :required="draft.kind === 'testimonial'"
-                :maxlength="draft.kind === 'news' ? 10000 : 500"
-              />
-            </label>
-          </template>
+
+          <label
+            >{{ $tr("Text")
+            }}<textarea
+              rows="4"
+              v-model.trim="copy.body"
+              :placeholder="lang === 'en' ? undefined : draft.body"
+              :required="lang === 'en' && draft.kind === 'testimonial'"
+              :maxlength="draft.kind === 'news' ? 10000 : 500"
+            />
+          </label>
+          <label v-if="draft.kind !== 'testimonial'"
+            >{{ $tr("Button text")
+            }}<input v-model.trim="copy.buttonText" maxlength="100"
+          /></label>
+          <strong>{{ $tr("Desktop image") }}</strong>
           <MediaUploader
             :image="draft.media"
-            :legacy="draft.image"
+            :legacy="previewImage(draft) || draft.image"
             :disabled="busy"
             @upload="upload"
+            @select="
+              draft.media = $event;
+              draft.image = '';
+            "
             @remove="
               draft.media = null;
               draft.image = '';
             "
           />
+          <details @toggle="mobileOpen = $event.target.open">
+            <summary>{{ $tr("Mobile image") }}</summary>
+            <MediaUploader
+              v-if="mobileOpen"
+              :image="draft.mobileMedia"
+              :disabled="busy"
+              @upload="upload($event, 'mobileMedia')"
+              @select="draft.mobileMedia = $event"
+              @remove="draft.mobileMedia = null"
+            />
+          </details>
+          <label v-for="key in ['startsAt', 'endsAt']" :key="key"
+            >{{ $tr(key === "startsAt" ? "Starts (UTC)" : "Ends (UTC)") }}
+            <input
+              type="datetime-local"
+              :value="datetime(draft[key])"
+              @input="
+                draft[key] = $event.target.value
+                  ? Date.parse($event.target.value + 'Z') / 1000
+                  : null
+              "
+          /></label>
           <label v-if="draft.kind === 'testimonial'"
             >{{ $tr("Rating")
             }}<input
@@ -245,6 +380,38 @@ function remove(row) {
               $tr("Published")
             }}</label
           >
+          <details class="preview-panel">
+            <summary>{{ $tr("Preview") }}</summary>
+            <label class="publish"
+              ><input type="checkbox" v-model="mobile" />{{
+                $tr("Mobile image")
+              }}</label
+            >
+            <article :class="{ mobile }">
+              <img
+                v-if="(mobile && draft.mobileMedia) || previewImage(draft)"
+                :src="(mobile && draft.mobileMedia?.url) || previewImage(draft)"
+                referrerpolicy="no-referrer"
+                alt=""
+              />
+              <h3>
+                {{
+                  discount && lang === "en"
+                    ? draft.translations.en.title ||
+                      codes.find((c) => c.id === draft.promoId)?.code
+                    : copy.title || draft.title
+                }}
+              </h3>
+              <p>{{ copy.body || draft.body }}</p>
+              <p v-if="discount">
+                {{ codes.find((c) => c.id === draft.promoId)?.code }}
+              </p>
+              <strong v-if="draft.kind !== 'testimonial'">{{
+                copy.buttonText || draft.buttonText || $tr("Shop now")
+              }}</strong>
+              <small>{{ draft.target }}</small>
+            </article>
+          </details>
         </fieldset>
         <p v-if="error" role="alert">{{ error }}</p>
         <div class="actions">
@@ -301,8 +468,41 @@ small {
 .toolbar a {
   color: var(--accent);
 }
+summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 600;
+}
+.thumb {
+  width: 68px;
+  height: 52px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+.preview-panel article {
+  padding: 14px;
+  background: var(--hover);
+  border-radius: 12px;
+  margin: 10px auto;
+  overflow-wrap: anywhere;
+}
+.preview-panel img {
+  width: 100%;
+  aspect-ratio: 2;
+  object-fit: cover;
+  border-radius: 8px;
+}
+.preview-panel small {
+  display: block;
+}
+.preview-panel .mobile {
+  max-width: 260px;
+}
+.preview-panel .mobile img {
+  aspect-ratio: 1;
+}
 dialog {
-  width: min(510px, 94vw);
+  width: min(620px, 94vw);
   max-height: 90dvh;
 }
 dialog::backdrop {

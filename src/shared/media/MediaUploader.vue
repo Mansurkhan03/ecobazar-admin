@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import MediaLibrary from "./MediaLibrary.vue";
 import { ref } from "vue";
 import { ImagePlus, X } from "@lucide/vue";
 import type { Media } from "./api";
@@ -8,7 +9,12 @@ const props = defineProps<{
   legacy?: string;
   disabled?: boolean;
 }>();
-const emit = defineEmits<{ upload: [files: File[]]; remove: [] }>();
+const emit = defineEmits<{
+  upload: [files: File[]];
+  remove: [];
+  select: [media: Media];
+}>();
+const picking = ref(false);
 const dragging = ref(false),
   invalid = ref(false);
 function receive(files?: FileList | null) {
@@ -27,7 +33,11 @@ function choose(event: Event) {
   <div class="uploader">
     <div class="preview" v-if="image || legacy">
       <img
-        v-if="image || legacy?.startsWith('https://')"
+        v-if="
+          image ||
+          legacy?.startsWith('https://') ||
+          legacy?.startsWith('http://')
+        "
         :src="image?.url || legacy"
         :srcset="image?.sources?.webp"
         sizes="128px"
@@ -80,6 +90,23 @@ function choose(event: Event) {
         MB · 10 MP</small
       >
     </label>
+    <button
+      type="button"
+      class="secondary"
+      :aria-expanded="picking"
+      :disabled="disabled"
+      @click="picking = !picking"
+    >
+      {{ $tr("Media library") }}
+    </button>
+    <MediaLibrary
+      v-if="picking && !disabled"
+      picker
+      @select="
+        emit('select', $event);
+        picking = false;
+      "
+    />
     <p role="alert" v-if="invalid">{{ $tr("Select one image.") }}</p>
   </div>
 </template>

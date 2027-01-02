@@ -1,6 +1,9 @@
 <script setup>
 import { computed, ref, nextTick } from "vue";
 import {
+  Images,
+  Newspaper,
+  MessageSquareQuote,
   LayoutDashboard,
   Package,
   Tags,
@@ -47,6 +50,9 @@ const groups = [
       "delivery-zones": MapPin,
       content: Files,
       homepage: LayoutDashboard,
+      news: Newspaper,
+      testimonials: MessageSquareQuote,
+      media: Images,
       settings: Settings,
       staff: ShieldCheck,
       "audit-logs": History,
